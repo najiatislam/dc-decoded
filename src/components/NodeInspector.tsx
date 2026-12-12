@@ -1,0 +1,569 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Film,
+  Layers,
+  Lock,
+  Sparkles,
+  Tv,
+  Users,
+  X,
+} from 'lucide-react';
+import { GLOSSARY_TERMS } from '@/data/glossary';
+import type {
+  CanonStatus,
+  ConnectionEdge,
+  LoreNode,
+  MediumType,
+  RelationType,
+} from '@/types/lore';
+
+export const MEDIUM_BADGE_STYLES: Record<
+  MediumType,
+  { badge: string; dot: string; label: string }
+> = {
+  'Comic Arc': {
+    badge: 'border-sky-500/35 bg-sky-500/15 text-sky-300',
+    dot: 'bg-sky-400',
+    label: 'Comic Arc',
+  },
+  'Live-Action Film': {
+    badge: 'border-amber-500/35 bg-amber-500/15 text-amber-300',
+    dot: 'bg-amber-400',
+    label: 'Live-Action Film',
+  },
+  'Animated Film': {
+    badge: 'border-violet-500/35 bg-violet-500/15 text-violet-300',
+    dot: 'bg-violet-400',
+    label: 'Animated Film',
+  },
+  'Live-Action Series': {
+    badge: 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300',
+    dot: 'bg-emerald-400',
+    label: 'Live-Action Series',
+  },
+  'Animated Series': {
+    badge: 'border-cyan-500/35 bg-cyan-500/15 text-cyan-300',
+    dot: 'bg-cyan-400',
+    label: 'Animated Series',
+  },
+};
+
+export const CANON_STATUS_STYLES: Record<CanonStatus, string> = {
+  'Hard Canon': 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300',
+  'Soft Canon': 'border-amber-500/35 bg-amber-500/15 text-amber-300',
+  Elseworlds: 'border-fuchsia-500/35 bg-fuchsia-500/15 text-fuchsia-300',
+  'Source Material': 'border-blue-500/35 bg-blue-500/15 text-blue-300',
+};
+
+export const RELATION_META: Record<
+  RelationType,
+  { label: string; badge: string }
+> = {
+  DIRECT_ADAPTATION: {
+    label: 'Direct Adaptation',
+    badge: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+  },
+  LOOSE_INSPIRATION: {
+    label: 'Loose Inspiration',
+    badge: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+  },
+  CHARACTER_ORIGIN: {
+    label: 'Character Origin',
+    badge: 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300',
+  },
+  TONAL_INSPIRATION: {
+    label: 'Tonal Inspiration',
+    badge: 'border-violet-500/40 bg-violet-500/15 text-violet-300',
+  },
+  TIMELINE_SEQUEL: {
+    label: 'Timeline Sequel',
+    badge: 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300',
+  },
+  MULTIVERSE_CROSSOVER: {
+    label: 'Multiverse Crossover',
+    badge: 'border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-300',
+  },
+};
+
+function MediumBadgeIcon({
+  medium,
+  className,
+}: {
+  medium: MediumType;
+  className?: string;
+}) {
+  switch (medium) {
+    case 'Comic Arc':
+      return <BookOpen className={className} />;
+    case 'Live-Action Film':
+    case 'Animated Film':
+      return <Film className={className} />;
+    case 'Live-Action Series':
+    case 'Animated Series':
+      return <Tv className={className} />;
+  }
+}
+
+interface NodeInspectorProps {
+  node: LoreNode | null;
+  allNodes: LoreNode[];
+  edges: ConnectionEdge[];
+  spoilerShield: boolean;
+  onSelectNode: (nodeId: string) => void;
+  onOpenGlossaryTerm: (termId: string) => void;
+  onClose?: () => void;
+}
+
+export default function NodeInspector({
+  node,
+  allNodes,
+  edges,
+  spoilerShield,
+  onSelectNode,
+  onOpenGlossaryTerm,
+  onClose,
+}: NodeInspectorProps) {
+  const [revealedSpoilerNodeId, setRevealedSpoilerNodeId] = useState<
+    string | null
+  >(null);
+
+  const nodeMap = useMemo(
+    () => new Map(allNodes.map((item) => [item.id, item])),
+    [allNodes]
+  );
+
+  const connectedEdges = useMemo(() => {
+    if (!node) return [];
+
+    const incoming = edges
+      .filter((edge) => edge.targetId === node.id)
+      .map((edge) => ({
+        edge,
+        direction: 'incoming' as const,
+        otherNode: nodeMap.get(edge.sourceId),
+      }));
+
+    const outgoing = edges
+      .filter((edge) => edge.sourceId === node.id)
+      .map((edge) => ({
+        edge,
+        direction: 'outgoing' as const,
+        otherNode: nodeMap.get(edge.targetId),
+      }));
+
+    return [...incoming, ...outgoing].filter(
+      (
+        item
+      ): item is {
+        edge: ConnectionEdge;
+        direction: 'incoming' | 'outgoing';
+        otherNode: LoreNode;
+      } => Boolean(item.otherNode)
+    );
+  }, [node, edges, nodeMap]);
+
+  if (!node) {
+    return (
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#1E293B] bg-[#111827]/70 p-8 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-500/30 bg-sky-500/10 text-sky-300">
+          <Layers className="h-5 w-5" />
+        </div>
+        <h2 className="mt-4 text-base font-bold text-slate-100">
+          Select a Story Node
+        </h2>
+        <p className="mt-2 max-w-xs text-xs leading-relaxed text-slate-400">
+          Click any comic arc, film, or animated series on the left to inspect
+          its continuity status, spoiler-protected ending, and comic-to-screen
+          fidelity connections.
+        </p>
+      </div>
+    );
+  }
+
+  const mediumStyle = MEDIUM_BADGE_STYLES[node.medium];
+  const canonStyle = CANON_STATUS_STYLES[node.canonStatus];
+  const isSpoilerRevealed =
+    !spoilerShield || revealedSpoilerNodeId === node.id;
+
+  return (
+    <aside
+      aria-label={`Inspector for ${node.title}`}
+      className="flex flex-col rounded-2xl border border-[#1E293B] bg-[#111827] shadow-xl"
+    >
+      {/* Inspector Header */}
+      <div className="border-b border-[#1E293B] p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${mediumStyle.badge}`}
+            >
+              <MediumBadgeIcon medium={node.medium} className="h-3 w-3" />
+              {node.medium}
+            </span>
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${canonStyle}`}
+            >
+              {node.canonStatus}
+            </span>
+          </div>
+
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close node inspector"
+              className="rounded-lg border border-[#1E293B] bg-[#090D16] p-1.5 text-slate-400 transition-colors hover:border-slate-600 hover:text-slate-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        <h2 className="mt-3 text-xl font-bold tracking-tight text-slate-50">
+          {node.title}
+        </h2>
+
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-400">
+          <span className="inline-flex items-center gap-1 font-medium text-slate-300">
+            <Calendar className="h-3.5 w-3.5 text-slate-400" />
+            {node.year}
+          </span>
+          <span className="rounded-md border border-[#1E293B] bg-[#090D16] px-2 py-0.5 text-[11px] font-medium text-slate-300">
+            {node.universe}
+          </span>
+          {node.essentialReadingOrderRank !== undefined && (
+            <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-300">
+              <Sparkles className="h-3 w-3" />
+              Track Rank #{node.essentialReadingOrderRank}
+            </span>
+          )}
+        </div>
+
+        <p className="mt-3 text-xs text-slate-400">
+          <span className="font-semibold text-slate-300">Creators: </span>
+          {node.creators.join(', ')}
+        </p>
+      </div>
+
+      {/* Main Content */}
+      <div className="space-y-5 p-5">
+        {/* Spoiler-free Beginner Summary */}
+        <section>
+          <h3 className="text-[11px] font-bold tracking-wider text-sky-400 uppercase">
+            Beginner Summary (Spoiler-Free)
+          </h3>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-200">
+            {node.beginnerSummary}
+          </p>
+        </section>
+
+        {/* Deep Lore Breakdown */}
+        <section className="rounded-xl border border-[#1E293B] bg-[#090D16]/70 p-4">
+          <h3 className="text-[11px] font-bold tracking-wider text-slate-300 uppercase">
+            Deep Lore Breakdown
+          </h3>
+          <p className="mt-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
+            {node.deepLoreBreakdown}
+          </p>
+        </section>
+
+        {/* Key Characters */}
+        <section>
+          <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+            <Users className="h-3.5 w-3.5" />
+            <span>Key Characters</span>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {node.keyCharacters.map((character) => (
+              <span
+                key={character}
+                className="rounded-lg border border-[#1E293B] bg-[#090D16] px-2.5 py-1 text-xs text-slate-300"
+              >
+                {character}
+              </span>
+            ))}
+          </div>
+        </section>
+
+        {/* Clickable Glossary Terms */}
+        {node.glossaryTerms.length > 0 && (
+          <section>
+            <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+              <BookOpen className="h-3.5 w-3.5 text-sky-400" />
+              <span>Linked Glossary Terms</span>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {node.glossaryTerms.map((termKey) => {
+                const matchedTerm = GLOSSARY_TERMS.find(
+                  (item) =>
+                    item.id === termKey ||
+                    item.term.toLowerCase() === termKey.toLowerCase()
+                );
+                const label = matchedTerm ? matchedTerm.term : termKey;
+                const targetId = matchedTerm ? matchedTerm.id : termKey;
+
+                return (
+                  <button
+                    key={termKey}
+                    type="button"
+                    onClick={() => onOpenGlossaryTerm(targetId)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-300 transition-colors hover:border-sky-400/60 hover:bg-sky-500/20"
+                  >
+                    <BookOpen className="h-3 w-3" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Spoiler-Protected Ending */}
+        <section className="rounded-xl border border-rose-500/30 bg-rose-950/15 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Lock className="h-3.5 w-3.5 text-rose-400" />
+              <h3 className="text-[11px] font-bold tracking-wider text-rose-300 uppercase">
+                Spoiler-Protected Ending
+              </h3>
+            </div>
+
+            {spoilerShield && (
+              <button
+                type="button"
+                onClick={() =>
+                  setRevealedSpoilerNodeId((prev) =>
+                    prev === node.id ? null : node.id
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-200 transition-colors hover:bg-rose-500/20"
+              >
+                {isSpoilerRevealed ? (
+                  <>
+                    <EyeOff className="h-3 w-3" />
+                    <span>Hide</span>
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-3 w-3" />
+                    <span>Reveal</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+
+          <div
+            onClick={() => {
+              if (spoilerShield && !isSpoilerRevealed) {
+                setRevealedSpoilerNodeId(node.id);
+              }
+            }}
+            role={spoilerShield && !isSpoilerRevealed ? 'button' : undefined}
+            tabIndex={spoilerShield && !isSpoilerRevealed ? 0 : undefined}
+            onKeyDown={(event) => {
+              if (
+                spoilerShield &&
+                !isSpoilerRevealed &&
+                (event.key === 'Enter' || event.key === ' ')
+              ) {
+                event.preventDefault();
+                setRevealedSpoilerNodeId(node.id);
+              }
+            }}
+            className={`relative mt-2.5 rounded-lg p-2 transition-all ${
+              spoilerShield && !isSpoilerRevealed
+                ? 'cursor-pointer select-none hover:bg-rose-500/5'
+                : ''
+            }`}
+          >
+            <p
+              className={`text-xs leading-relaxed text-slate-200 transition-all duration-200 sm:text-sm ${
+                isSpoilerRevealed ? 'blur-none' : 'blur-sm'
+              }`}
+            >
+              {node.spoilerEnding}
+            </p>
+
+            {spoilerShield && !isSpoilerRevealed && (
+              <div className="mt-2 flex items-center justify-center">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-[#090D16]/90 px-3 py-1 text-[11px] font-semibold text-rose-200 shadow-sm">
+                  <Eye className="h-3.5 w-3.5" />
+                  Click to reveal ending (Spoiler Shield ON)
+                </span>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Connected Incoming & Outgoing Edges */}
+        <section className="border-t border-[#1E293B] pt-5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold tracking-wider text-slate-200 uppercase">
+              Continuity Connections ({connectedEdges.length})
+            </h3>
+            <span className="text-[11px] text-slate-400">
+              Click a target to jump
+            </span>
+          </div>
+
+          {connectedEdges.length === 0 ? (
+            <p className="mt-3 rounded-xl border border-dashed border-[#1E293B] p-4 text-center text-xs text-slate-500">
+              No direct continuity edges recorded for this entry yet.
+            </p>
+          ) : (
+            <div className="mt-3 space-y-3">
+              {connectedEdges.map(({ edge, direction, otherNode }) => {
+                const relation = RELATION_META[edge.relationType];
+                const otherMedium = MEDIUM_BADGE_STYLES[otherNode.medium];
+
+                return (
+                  <div
+                    key={edge.id}
+                    className="rounded-xl border border-[#1E293B] bg-[#090D16]/80 p-3.5 transition-colors hover:border-slate-700"
+                  >
+                    {/* Edge Direction & Relation */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                        {direction === 'incoming' ? (
+                          <>
+                            <ArrowDownLeft className="h-3.5 w-3.5 text-sky-400" />
+                            <span>Adapted / Influenced By</span>
+                          </>
+                        ) : (
+                          <>
+                            <ArrowUpRight className="h-3.5 w-3.5 text-amber-400" />
+                            <span>Leads Into / Inspired</span>
+                          </>
+                        )}
+                      </span>
+
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${relation.badge}`}
+                      >
+                        {relation.label}
+                      </span>
+                    </div>
+
+                    {/* Clickable Connected Node */}
+                    <button
+                      type="button"
+                      onClick={() => onSelectNode(otherNode.id)}
+                      className="mt-2.5 flex w-full items-center justify-between gap-3 rounded-lg border border-[#1E293B] bg-[#111827] px-3 py-2 text-left transition-all hover:border-sky-500/50 hover:bg-slate-800/80"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-100">
+                          {otherNode.title}
+                        </p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                          <span>{otherNode.year}</span>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.2 text-[10px] font-medium ${otherMedium.badge}`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${otherMedium.dot}`}
+                            />
+                            {otherNode.medium}
+                          </span>
+                        </div>
+                      </div>
+                      <ArrowUpRight className="h-4 w-4 shrink-0 text-sky-400" />
+                    </button>
+
+                    {/* 5-dot Fidelity Meter */}
+                    <div className="mt-3 flex items-center justify-between border-b border-[#1E293B] pb-2.5">
+                      <span className="text-[11px] font-medium text-slate-400">
+                        Adaptation Fidelity
+                      </span>
+                      <div
+                        className="flex items-center gap-2"
+                        aria-label={`Fidelity score ${edge.fidelityScore} out of 5`}
+                      >
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map((dot) => {
+                            const isFilled = dot <= edge.fidelityScore;
+                            const fillColor =
+                              edge.fidelityScore >= 4
+                                ? 'bg-emerald-400'
+                                : edge.fidelityScore === 3
+                                  ? 'bg-sky-400'
+                                  : 'bg-amber-400';
+
+                            return (
+                              <span
+                                key={dot}
+                                className={`h-2 w-2 rounded-full ${
+                                  isFilled ? fillColor : 'bg-slate-700'
+                                }`}
+                              />
+                            );
+                          })}
+                        </div>
+                        <span className="text-[11px] font-semibold text-slate-300">
+                          {edge.fidelityScore}/5
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* What Stayed Faithful & What Changed */}
+                    <div className="mt-2.5 space-y-2.5">
+                      {edge.whatStayedFaithful.length > 0 && (
+                        <div>
+                          <p className="text-[10px] font-bold tracking-wider text-emerald-400 uppercase">
+                            What Stayed Faithful
+                          </p>
+                          <ul className="mt-1 space-y-1">
+                            {edge.whatStayedFaithful.map((point) => (
+                              <li
+                                key={point}
+                                className="flex items-start gap-2 text-xs leading-relaxed text-slate-300"
+                              >
+                                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                                <span>{point}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {edge.whatChangedOnScreen.length > 0 && (
+                        <div>
+                          <p className="text-[10px] font-bold tracking-wider text-amber-400 uppercase">
+                            What Changed on Screen
+                          </p>
+                          <ul className="mt-1 space-y-1">
+                            {edge.whatChangedOnScreen.map((point) => (
+                              <li
+                                key={point}
+                                className="flex items-start gap-2 text-xs leading-relaxed text-slate-300"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-400"
+                                />
+                                <span>{point}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+    </aside>
+  );
+}

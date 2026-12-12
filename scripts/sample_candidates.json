@@ -1,0 +1,27 @@
+[
+  {
+    "title": "The Dark Knight",
+    "year": 2008,
+    "kind": "movie"
+  },
+  {
+    "title": "Peacemaker",
+    "year": 2022,
+    "kind": "tv"
+  },
+  {
+    "title": "My Adventures with Superman",
+    "year": 2023,
+    "kind": "tv"
+  },
+  {
+    "title": "Superman: Red Son",
+    "year": 2003,
+    "kind": "comic"
+  },
+  {
+    "title": "DC: The New Frontier",
+    "year": 2004,
+    "kind": "comic"
+  }
+]
