@@ -87,4 +87,64 @@ export const LEARNING_TRACKS: LearningTrack[] = [
         'Wrap up with the live-action DCEU film to compare how Michael Keaton’s 1989 Batman, Supergirl, and the Chronobowl Multiverse remixed Flashpoint to close the DCEU.',
     },
   },
+  {
+    id: 'movies-only-fast-track',
+    title: 'Movies-Only Fast Track',
+    subtitle:
+      'A beginner-friendly path that uses films only to explain core DC continuity shifts, from grounded Batman to multiverse resets and the new DCU launch.',
+    difficulty: 'Zero Knowledge',
+    estimatedTime: '3h 10m watch',
+    stepNodeIds: [
+      'batman-begins-2005',
+      'the-dark-knight-2008',
+      'wonder-woman-2017',
+      'aquaman-2018',
+      'the-flash-2023',
+      'superman-2025',
+    ],
+    stepNotes: {
+      'batman-begins-2005':
+        'Start with the grounded Nolan reset to see how modern DC films rebuilt hero origins for mainstream audiences.',
+      'the-dark-knight-2008':
+        'Follow immediately with the tonal high point of the trilogy to understand the crime-epic direction that shaped later adaptations.',
+      'wonder-woman-2017':
+        'Shift into the DCEU and meet Diana through her period origin, which provides emotional contrast to Gotham-heavy stories.',
+      'aquaman-2018':
+        'Add large-scale world-building and Atlantis politics to round out the DCEU\'s mythic side.',
+      'the-flash-2023':
+        'Use Flashpoint-style time travel as your bridge from old continuity chaos toward a rebooted future.',
+      'superman-2025':
+        'Finish with the new DCU\'s big-screen centerpiece to anchor where modern shared continuity is headed.',
+    },
+  },
+  {
+    id: 'animated-dc-universe-essentials',
+    title: 'Animated DC Universe Essentials',
+    subtitle:
+      'Explore the most important animated entry points across standalone classics, DCAU foundations, and multiverse-level Crisis stories.',
+    difficulty: 'Zero Knowledge',
+    estimatedTime: '3h 25m watch + skim',
+    stepNodeIds: [
+      'batman-tas-1992',
+      'jlu-2004',
+      'teen-titans-2003',
+      'young-justice-2010',
+      'flashpoint-paradox-2013',
+      'crisis-tomorrow-2024',
+    ],
+    stepNotes: {
+      'batman-tas-1992':
+        'Begin with the DCAU cornerstone that defines Batman tone, rogues, and character-first storytelling.',
+      'jlu-2004':
+        'Scale up to a shared-hero universe and watch how dozens of characters can coexist without losing clarity.',
+      'teen-titans-2003':
+        'Switch to an accessible, youth-focused team format that introduces Titans dynamics and emotional arcs quickly.',
+      'young-justice-2010':
+        'Advance to denser serialized plotting where legacy and covert ops reshape how sidekicks become leaders.',
+      'flashpoint-paradox-2013':
+        'Study one of DC\'s clearest animated continuity resets and the stakes of Speed Force timeline tampering.',
+      'crisis-tomorrow-2024':
+        'End with a modern animated Crisis finale to connect earlier multiverse concepts into one high-level capstone.',
+    },
+  },
 ];

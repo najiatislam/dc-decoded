@@ -65,4 +65,52 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     whyItMattersForBeginners:
       'Whenever a major Batman-orbit character mysteriously cheats death—most famously Jason Todd (Red Hood)—a Lazarus Pit is almost always involved.',
   },
+  {
+    id: 'retcon',
+    term: 'Retcon',
+    shortDefinition:
+      'Short for "retroactive continuity": when new stories reinterpret or rewrite previously established facts in canon.',
+    whyItMattersForBeginners:
+      'If a character\'s origin, relationships, or power rules suddenly change, a retcon is usually the editorial tool explaining the shift.',
+  },
+  {
+    id: 'reboot',
+    term: 'Reboot',
+    shortDefinition:
+      'A continuity reset that restarts or heavily restructures a universe so new audiences can jump in more easily.',
+    whyItMattersForBeginners:
+      'DC uses reboots to clean up decades of continuity, which is why different eras can feature very different versions of the same hero.',
+  },
+  {
+    id: 'legacy-character',
+    term: 'Legacy Character',
+    shortDefinition:
+      'A hero or villain identity passed from one person to another over time (for example, multiple Robins or Flashes).',
+    whyItMattersForBeginners:
+      'Understanding legacy explains why the same mantle can represent different personalities, generations, and story themes.',
+  },
+  {
+    id: 'anti-monitor',
+    term: 'Anti-Monitor',
+    shortDefinition:
+      'A cosmic supervillain from the antimatter universe who destroys entire realities and drives multiple Crisis events.',
+    whyItMattersForBeginners:
+      'Whenever a DC story escalates to multiverse-wide annihilation, Anti-Monitor is one of the most important names to recognize.',
+  },
+  {
+    id: 'omega-beams',
+    term: 'Omega Beams',
+    shortDefinition:
+      'Darkseid\'s signature energy blasts that can track targets, disintegrate matter, and in some stories displace victims through time/space.',
+    whyItMattersForBeginners:
+      'They quickly signal that Darkseid is operating at god-tier threat level and that normal superhero tactics may fail.',
+  },
+  {
+    id: 'phantom-zone',
+    term: 'Phantom Zone',
+    shortDefinition:
+      'A Kryptonian extradimensional prison used to contain dangerous criminals without conventional execution.',
+    whyItMattersForBeginners:
+      'It is central to many Superman and Supergirl stories, especially when Kryptonian villains reappear after long absences.',
+  },
 ];

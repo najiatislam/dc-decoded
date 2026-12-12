@@ -1,23 +1,45 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import {
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from 'react';
+import Link from 'next/link';
 import {
   ArrowRight,
   BookOpen,
   ChevronRight,
   Compass,
+  Eye,
   Film,
   Home,
   Layers,
+  Lock,
+  Play,
   Search,
+  ShieldCheck,
+  Shuffle,
   Sparkles,
   Users,
+  X,
 } from 'lucide-react';
+import { useAppShell } from '@/components/AppShell';
 import LoreCard, { getNodeFidelityBadge } from '@/components/LoreCard';
 import { CONNECTION_EDGES, LORE_NODES } from '@/data/dcLoreGraph';
+import { LEARNING_TRACKS } from '@/data/learningTracks';
+import {
+  getOverallProgressSummary,
+  getProgressSnapshot,
+  getServerProgressSnapshot,
+  getStepKey,
+  subscribeProgress,
+} from '@/lib/progressStore';
 import type { ContinuityUniverse, LoreNode } from '@/types/lore';
 
 export type PortalId = 'universes' | 'comics' | 'characters';
+type PersonaId = 'beginner' | 'movies' | 'comics';
 
 interface GuideShelf {
   partLabel: string;
@@ -39,8 +61,117 @@ interface EditorialHubProps {
   selectedNodeId: string | null;
   onSelectNode: (nodeId: string) => void;
   onQuickSearchToExplorer: (query: string) => void;
-  onOpenTracks: () => void;
 }
+
+const TOUR_STORAGE_KEY = 'dc-decoded-tour-dismissed';
+const SPOILER_PROMPT_STORAGE_KEY = 'dc-decoded-spoiler-prompt-done';
+const onboardingListeners = new Set<() => void>();
+
+function readBoolStorage(key: string): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(key) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function subscribeOnboarding(callback: () => void): () => void {
+  onboardingListeners.add(callback);
+  const handleStorage = (event: StorageEvent) => {
+    if (
+      event.key === null ||
+      event.key === TOUR_STORAGE_KEY ||
+      event.key === SPOILER_PROMPT_STORAGE_KEY
+    ) {
+      callback();
+    }
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', handleStorage);
+  }
+  return () => {
+    onboardingListeners.delete(callback);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', handleStorage);
+    }
+  };
+}
+
+function writeOnboardingFlag(key: string, value: boolean) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, String(value));
+  } catch {
+    // Ignore storage errors
+  }
+  for (const listener of onboardingListeners) {
+    listener();
+  }
+}
+
+const TOUR_STEPS = [
+  {
+    step: 1,
+    title: 'Pick Your Starting Point',
+    body: 'Choose your familiarity level in "Who are you?" or jump into a Category Portal for structured, numbered shelves instead of a raw database.',
+  },
+  {
+    step: 2,
+    title: 'See What Changed On Screen',
+    body: 'Click any poster card to inspect its 5-dot Fidelity Meter, green faithful beats, and amber screen deviations.',
+  },
+  {
+    step: 3,
+    title: 'Earn Track Badges Safely',
+    body: 'Follow Beginner Tracks to unlock "First Issue", "Multiverse Explorer", and "Crisis Survivor" badges while Spoiler Shield protects endings.',
+  },
+];
+
+const PERSONA_OPTIONS: Array<{
+  id: PersonaId;
+  title: string;
+  tagline: string;
+  recommendationTitle: string;
+  recommendationDetail: string;
+  ctaLabel: string;
+  ctaHref: string;
+  nodeIds: string[];
+}> = [
+  {
+    id: 'beginner',
+    title: 'Total beginner',
+    tagline: 'Never read a DC comic and not sure which movies connect.',
+    recommendationTitle: "Recommended: James Gunn's New DCU Track",
+    recommendationDetail:
+      'Start with a zero-homework, 5-step sequence beginning with Creature Commandos and Superman (2025).',
+    ctaLabel: 'Start New DCU Track',
+    ctaHref: '/tracks?track=new-dcu-from-zero',
+    nodeIds: ['creature-commandos-2024', 'all-star-superman', 'superman-2025'],
+  },
+  {
+    id: 'movies',
+    title: "I've seen the movies",
+    tagline: 'Loved The Batman or Batman Begins and want the comics behind them.',
+    recommendationTitle: 'Recommended: Batman & Flashpoint Source Comics',
+    recommendationDetail:
+      'Compare Nolan, Reeves, and Snyder films directly against the graphic novels that shaped them.',
+    ctaLabel: 'Open Comic vs. Screen Matrix',
+    ctaHref: '/matrix',
+    nodeIds: ['batman-year-one', 'long-halloween', 'flashpoint-comic'],
+  },
+  {
+    id: 'comics',
+    title: 'I read comics',
+    tagline: 'Know Crisis & Watchmen and want to see how screen adaptations held up.',
+    recommendationTitle: 'Recommended: Adaptation Fidelity & Multiverse Map',
+    recommendationDetail:
+      'Jump into our Visual Node Map and side-by-side fidelity scores across 26 comic and screen entries.',
+    ctaLabel: 'Open Full Explorer',
+    ctaHref: '/explore',
+    nodeIds: ['crisis-1985-comic', 'kingdom-come', 'watchmen-1986-comic'],
+  },
+];
 
 const PORTAL_CARDS: Array<{
   id: PortalId;
@@ -115,15 +246,131 @@ function PortalIcon({
   }
 }
 
+function MultiverseHeroArt() {
+  return (
+    <svg
+      viewBox="0 0 360 280"
+      fill="none"
+      aria-hidden="true"
+      className="h-auto w-full max-w-[340px] select-none"
+    >
+      <defs>
+        <radialGradient id="portalGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#2563EB" stopOpacity="0.35" />
+          <stop offset="65%" stopColor="#EAB308" stopOpacity="0.12" />
+          <stop offset="100%" stopColor="#2563EB" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Multiverse glow */}
+      <circle cx="180" cy="140" r="128" fill="url(#portalGlow)" />
+
+      {/* Concentric Multiverse Orbital Rings */}
+      <circle
+        cx="180"
+        cy="140"
+        r="110"
+        stroke="#2563EB"
+        strokeOpacity="0.45"
+        strokeWidth="1.5"
+        strokeDasharray="10 6"
+      />
+      <circle
+        cx="180"
+        cy="140"
+        r="82"
+        stroke="#EAB308"
+        strokeOpacity="0.55"
+        strokeWidth="1.5"
+        strokeDasharray="18 5"
+      />
+      <ellipse
+        cx="180"
+        cy="140"
+        rx="126"
+        ry="42"
+        transform="rotate(-20 180 140)"
+        stroke="#10B981"
+        strokeOpacity="0.45"
+        strokeWidth="1.5"
+      />
+
+      {/* Abstract Gotham / Metropolis Geometric Skyline Silhouettes */}
+      <path
+        d="M52 222V165H76V138H96V222H52Z"
+        fill="#1E293B"
+        fillOpacity="0.85"
+      />
+      <path
+        d="M254 222V148H278V122H302V222H254Z"
+        fill="#1E293B"
+        fillOpacity="0.85"
+      />
+
+      {/* Original Abstract Hero Cape & Crest Silhouette (Zero copyrighted emblems) */}
+      <path
+        d="M180 54L154 114L114 214L180 192L246 214L206 114L180 54Z"
+        fill="#0F172A"
+        stroke="#2563EB"
+        strokeWidth="2"
+      />
+      <circle cx="180" cy="70" r="14" fill="#EAB308" fillOpacity="0.9" />
+      <path
+        d="M150 112C162 128 198 128 210 112L232 198L180 180L128 198L150 112Z"
+        fill="#2563EB"
+        fillOpacity="0.28"
+      />
+
+      {/* Speed-Arc & Cosmic Nodes */}
+      <path
+        d="M84 94L138 112L116 130L156 146"
+        stroke="#EAB308"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="84" cy="94" r="4" fill="#EAB308" />
+      <circle cx="276" cy="92" r="5" fill="#8B5CF6" />
+      <circle cx="102" cy="196" r="4.5" fill="#10B981" />
+      <circle cx="260" cy="186" r="4" fill="#38BDF8" />
+    </svg>
+  );
+}
+
 export default function EditorialHub({
   selectedNodeId,
   onSelectNode,
   onQuickSearchToExplorer,
-  onOpenTracks,
 }: EditorialHubProps) {
+  const { spoilerShield, setSpoilerShield, showToast } = useAppShell();
   const [activePortal, setActivePortal] = useState<PortalId | null>(null);
   const [activeSubGuideId, setActiveSubGuideId] = useState<string>('');
   const [quickQuery, setQuickQuery] = useState('');
+  const [selectedPersona, setSelectedPersona] = useState<PersonaId>('beginner');
+  const [tourStepIndex, setTourStepIndex] = useState(0);
+
+  const isTourDismissed = useSyncExternalStore(
+    subscribeOnboarding,
+    () => readBoolStorage(TOUR_STORAGE_KEY),
+    () => true
+  );
+
+  const isSpoilerPromptDone = useSyncExternalStore(
+    subscribeOnboarding,
+    () => readBoolStorage(SPOILER_PROMPT_STORAGE_KEY),
+    () => true
+  );
+
+  const progressStore = useSyncExternalStore(
+    subscribeProgress,
+    getProgressSnapshot,
+    getServerProgressSnapshot
+  );
+
+  const overallSummary = useMemo(
+    () => getOverallProgressSummary(progressStore),
+    [progressStore]
+  );
 
   const nodeMap = useMemo(
     () => new Map(LORE_NODES.map((node) => [node.id, node])),
@@ -138,6 +385,41 @@ export default function EditorialHub({
     }
     return counts;
   }, []);
+
+  const adaptationCount = useMemo(
+    () => LORE_NODES.filter((node) => node.medium !== 'Comic Arc').length,
+    []
+  );
+
+  const resumeContext = useMemo(() => {
+    const hasProgress =
+      overallSummary.completed > 0 || Boolean(progressStore.lastVisitedNodeId);
+    if (!hasProgress) return null;
+
+    const activeTrack =
+      LEARNING_TRACKS.find((t) => t.id === progressStore.lastActiveTrackId) ??
+      LEARNING_TRACKS[0];
+
+    const nextStepId = activeTrack?.stepNodeIds.find(
+      (id) => !progressStore.completedSteps[getStepKey(activeTrack.id, id)]
+    );
+    const nextStepNode = nextStepId ? nodeMap.get(nextStepId) ?? null : null;
+    const lastVisitedNode = progressStore.lastVisitedNodeId
+      ? nodeMap.get(progressStore.lastVisitedNodeId) ?? null
+      : null;
+
+    return {
+      activeTrack,
+      nextStepNode,
+      lastVisitedNode,
+    };
+  }, [
+    nodeMap,
+    overallSummary.completed,
+    progressStore.completedSteps,
+    progressStore.lastActiveTrackId,
+    progressStore.lastVisitedNodeId,
+  ]);
 
   const subGuidesByPortal = useMemo<Record<PortalId, SubGuide[]>>(() => {
     const pickNodes = (ids: string[]) =>
@@ -456,6 +738,16 @@ export default function EditorialHub({
     onQuickSearchToExplorer(quickQuery.trim());
   };
 
+  const handleRandomLore = () => {
+    const candidates = LORE_NODES.filter((item) => item.id !== selectedNodeId);
+    const pool = candidates.length > 0 ? candidates : LORE_NODES;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    if (picked) {
+      onSelectNode(picked.id);
+      showToast(`Random discovery: ${picked.title} (${picked.year})`, 'info');
+    }
+  };
+
   const activePortalMeta = activePortal
     ? PORTAL_CARDS.find((card) => card.id === activePortal) ?? null
     : null;
@@ -466,6 +758,25 @@ export default function EditorialHub({
     activePortalGuides.find((guide) => guide.id === activeSubGuideId) ??
     activePortalGuides[0] ??
     null;
+
+  const activePersona =
+    PERSONA_OPTIONS.find((item) => item.id === selectedPersona) ??
+    PERSONA_OPTIONS[0];
+  const activePersonaNodes = useMemo(
+    () =>
+      activePersona.nodeIds
+        .map((id) => nodeMap.get(id))
+        .filter((node): node is LoreNode => Boolean(node)),
+    [activePersona, nodeMap]
+  );
+
+  const popularStartingNodes = useMemo(
+    () =>
+      ['batman-begins-2005', 'flashpoint-comic', 'all-star-superman']
+        .map((id) => nodeMap.get(id))
+        .filter((node): node is LoreNode => Boolean(node)),
+    [nodeMap]
+  );
 
   // =========================================================================
   // CHAPTERED GUIDE VIEW (When a Portal is Opened)
@@ -535,7 +846,7 @@ export default function EditorialHub({
                 </span>
               </div>
 
-              <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-50">
+              <h2 className="font-display mt-3 text-3xl tracking-wide text-slate-50 sm:text-4xl">
                 {activeSubGuide.label}
               </h2>
               <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-400">
@@ -551,7 +862,6 @@ export default function EditorialHub({
             </div>
           </div>
 
-          {/* Sub-Guide Pills */}
           <div className="mt-5 flex flex-wrap gap-2 border-t border-[#1E293B] pt-4">
             {activePortalGuides.map((guide) => {
               const isSelected = guide.id === activeSubGuide.id;
@@ -623,92 +933,455 @@ export default function EditorialHub({
     );
   }
 
+  const currentTourStep = TOUR_STEPS[tourStepIndex] ?? TOUR_STEPS[0];
+
   // =========================================================================
-  // EDITORIAL HUB FRONT DOOR (Initial Landing View)
+  // EDITORIAL LANDING PAGE (Default Guides Hub)
   // =========================================================================
   return (
     <div className="space-y-8">
-      {/* Hero Header with 1-Sentence Pitch & Quick Search Trigger */}
+      {/* Initial Spoiler Shield Prompt Banner */}
+      {!isSpoilerPromptDone && (
+        <section
+          aria-label="Initial spoiler shield preference"
+          className="rounded-2xl border border-emerald-500/35 bg-emerald-950/20 p-4 shadow-lg"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-300">
+                <ShieldCheck className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-xs font-bold text-slate-100 sm:text-sm">
+                  Spoiler Shield is currently{' '}
+                  {spoilerShield ? 'ON' : 'OFF'} — want to keep story endings
+                  hidden?
+                </p>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  Endings stay blurred until you click them. You can toggle this
+                  anytime from the top bar.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSpoilerShield(true);
+                  writeOnboardingFlag(SPOILER_PROMPT_STORAGE_KEY, true);
+                  showToast('Spoiler Shield kept ON', 'success');
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                <span>Keep Hidden</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSpoilerShield(false);
+                  writeOnboardingFlag(SPOILER_PROMPT_STORAGE_KEY, true);
+                  showToast('Spoiler Shield turned OFF', 'info');
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#111827] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-amber-400/50 hover:text-amber-200"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>Show Endings</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  writeOnboardingFlag(SPOILER_PROMPT_STORAGE_KEY, true)
+                }
+                aria-label="Dismiss spoiler prompt"
+                className="rounded-lg p-1.5 text-slate-400 hover:text-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Hero Section with Custom SVG Collage & Primary CTAs */}
       <section className="relative overflow-hidden rounded-3xl border border-[#1E293B] bg-gradient-to-br from-[#111A2E] via-[#111827] to-[#090D16] p-6 shadow-2xl sm:p-8 lg:p-10">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-sky-500/10 blur-3xl"
         />
 
-        <div className="relative max-w-3xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-sky-300 uppercase">
-            <Sparkles className="h-3.5 w-3.5" />
-            Beginner-First DC Continuity Guide
-          </span>
+        <div className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-gold)]/40 bg-[var(--accent-gold)]/10 px-3 py-1 text-[11px] font-bold tracking-wider text-[var(--accent-gold)] uppercase">
+              <Sparkles className="h-3.5 w-3.5" />
+              Beginner-First DC Continuity Guide
+            </span>
 
-          <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-slate-50 sm:text-4xl">
-            Where DC Comics Meet the Screen—Decoded Without Spoilers.
-          </h2>
+            <h1 className="font-display mt-4 text-4xl leading-none tracking-wide text-slate-50 sm:text-6xl">
+              New to DC? Start here.
+            </h1>
 
-          <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-            Navigate DC’s movies, animated series, and essential comic events
-            through curated guides that reveal what inspired each screen
-            universe and what actually stayed faithful.
-          </p>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+              Decode how DC Comics graphic novels connect to live-action films,
+              animated series, and multiverse events—without spoilers or
+              continuity homework.
+            </p>
 
-          {/* Quick Search Trigger */}
-          <form
-            onSubmit={handleQuickSearchSubmit}
-            className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center"
-          >
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={quickQuery}
-                onChange={(e) => setQuickQuery(e.target.value)}
-                placeholder="Quick search any comic, movie, series, or hero (e.g. Superman, Flashpoint)..."
-                className="w-full rounded-xl border border-[#1E293B] bg-[#090D16]/90 py-3 pr-4 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500/60 focus:ring-1 focus:ring-sky-500/40 focus:outline-none"
-              />
+            {/* Primary CTAs */}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link
+                href="/tracks"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--accent-blue)] bg-[var(--accent-blue)] px-5 py-2.5 text-sm font-bold text-white shadow-lg transition-opacity hover:opacity-90"
+              >
+                <Compass className="h-4 w-4" />
+                <span>Start Beginner Track</span>
+              </Link>
+
+              <Link
+                href="/explore"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#1E293B] bg-[#090D16]/90 px-5 py-2.5 text-sm font-bold text-slate-100 transition-colors hover:border-[var(--accent-gold)]"
+              >
+                <span>Explore the Universe</span>
+                <ArrowRight className="h-4 w-4 text-[var(--accent-gold)]" />
+              </Link>
             </div>
 
-            <button
-              type="submit"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-sky-400/50 bg-sky-500/20 px-5 py-3 text-sm font-semibold text-sky-200 transition-colors hover:bg-sky-500/30"
+            {/* Quick Search Trigger */}
+            <form
+              onSubmit={handleQuickSearchSubmit}
+              className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center"
             >
-              <span>Search Full Explorer</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </form>
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={quickQuery}
+                  onChange={(e) => setQuickQuery(e.target.value)}
+                  placeholder="Quick search any comic, movie, series, or hero..."
+                  className="w-full rounded-xl border border-[#1E293B] bg-[#090D16]/90 py-2.5 pr-4 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500/60 focus:ring-1 focus:ring-sky-500/40 focus:outline-none"
+                />
+              </div>
 
-          {/* Quick Jump Tags */}
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-            <span>Popular jumps:</span>
-            <button
-              type="button"
-              onClick={() => handleOpenPortal('universes', 'dcu')}
-              className="rounded-full border border-[#1E293B] bg-[#090D16] px-3 py-1 font-medium text-slate-300 transition-colors hover:border-amber-400/50 hover:text-amber-200"
-            >
-              DCU 2024–Present
-            </button>
-            <button
-              type="button"
-              onClick={() => handleOpenPortal('characters', 'batman')}
-              className="rounded-full border border-[#1E293B] bg-[#090D16] px-3 py-1 font-medium text-slate-300 transition-colors hover:border-emerald-400/50 hover:text-emerald-200"
-            >
-              Batman Spotlight
-            </button>
-            <button
-              type="button"
-              onClick={() => handleOpenPortal('comics', 'crisis-events')}
-              className="rounded-full border border-[#1E293B] bg-[#090D16] px-3 py-1 font-medium text-slate-300 transition-colors hover:border-sky-400/50 hover:text-sky-200"
-            >
-              Crisis &amp; Flashpoint Reboots
-            </button>
-            <button
-              type="button"
-              onClick={onOpenTracks}
-              className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20"
-            >
-              <Compass className="h-3 w-3" />
-              <span>Zero-Knowledge Tracks</span>
-            </button>
+              <button
+                type="submit"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-sky-400/50 bg-sky-500/15 px-4 py-2.5 text-xs font-semibold text-sky-200 transition-colors hover:bg-sky-500/25"
+              >
+                <span>Search</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </form>
           </div>
+
+          <div className="flex justify-center lg:col-span-5">
+            <MultiverseHeroArt />
+          </div>
+        </div>
+      </section>
+
+      {/* Live Stats Strip + Random Lore Discovery Button */}
+      <section
+        aria-label="Continuity statistics and random discovery"
+        className="flex flex-col gap-3 rounded-2xl border border-[#1E293B] bg-[#111827] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs font-semibold text-slate-200 sm:text-sm">
+          <span className="text-sky-300">{LORE_NODES.length} stories</span>
+          <span aria-hidden="true" className="text-slate-600">
+            ·
+          </span>
+          <span className="text-amber-300">{adaptationCount} adaptations</span>
+          <span aria-hidden="true" className="text-slate-600">
+            ·
+          </span>
+          <span className="text-emerald-300">
+            {CONNECTION_EDGES.length} connections
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleRandomLore}
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--accent-gold)]/45 bg-[var(--accent-gold)]/10 px-4 py-2 text-xs font-bold text-[var(--accent-gold)] transition-colors hover:bg-[var(--accent-gold)]/20 sm:min-h-0"
+        >
+          <Shuffle className="h-3.5 w-3.5" />
+          <span>Random Lore</span>
+        </button>
+      </section>
+
+      {/* Dismissible First-Visit 3-Step Tooltip Tour */}
+      {!isTourDismissed && currentTourStep && (
+        <section
+          aria-label="First-visit guided tour"
+          className="rounded-2xl border border-sky-500/40 bg-sky-950/20 p-5 shadow-lg"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full border border-sky-400/40 bg-sky-500/20 px-2.5 py-0.5 font-mono text-[10px] font-bold text-sky-300 uppercase">
+                  Quick Tour • Step {currentTourStep.step} of{' '}
+                  {TOUR_STEPS.length}
+                </span>
+              </div>
+              <h2 className="mt-2 text-base font-bold text-slate-100">
+                {currentTourStep.title}
+              </h2>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+                {currentTourStep.body}
+              </p>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {tourStepIndex > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTourStepIndex((prev) => prev - 1)}
+                  className="rounded-xl border border-[#1E293B] bg-[#111827] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-slate-600"
+                >
+                  Back
+                </button>
+              )}
+
+              {tourStepIndex < TOUR_STEPS.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setTourStepIndex((prev) => prev + 1)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-sky-400/50 bg-sky-500/20 px-3.5 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-500/30"
+                >
+                  <span>Next</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => writeOnboardingFlag(TOUR_STORAGE_KEY, true)}
+                  className="rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30"
+                >
+                  Got It
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => writeOnboardingFlag(TOUR_STORAGE_KEY, true)}
+                className="rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200"
+              >
+                Skip tour
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Continue Where You Left Off (Visible when localStorage progress exists) */}
+      {resumeContext && (
+        <section className="rounded-2xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/35 via-[#111827] to-[#090D16] p-5 shadow-lg">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/45 bg-emerald-500/20 text-emerald-300">
+                <Play className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="font-mono text-[11px] font-bold tracking-wider text-emerald-300 uppercase">
+                  Continue Where You Left Off • {overallSummary.completed}/
+                  {overallSummary.total} Track Steps ({overallSummary.percent}%)
+                </p>
+                <h2 className="mt-1 text-base font-bold text-slate-100 sm:text-lg">
+                  {resumeContext.nextStepNode
+                    ? `Next up in ${resumeContext.activeTrack?.title}: ${resumeContext.nextStepNode.title}`
+                    : resumeContext.lastVisitedNode
+                      ? `Last viewed: ${resumeContext.lastVisitedNode.title} (${resumeContext.lastVisitedNode.year})`
+                      : 'Resume your DC Decoded journey'}
+                </h2>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {resumeContext.lastVisitedNode && (
+                <Link
+                  href={`/node/${resumeContext.lastVisitedNode.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#090D16] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-500/50"
+                >
+                  <span>Reopen {resumeContext.lastVisitedNode.title}</span>
+                </Link>
+              )}
+              <Link
+                href={
+                  resumeContext.activeTrack
+                    ? `/tracks?track=${encodeURIComponent(resumeContext.activeTrack.id)}`
+                    : '/tracks'
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-4 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30"
+              >
+                <span>Resume Track</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* "Who are you?" Interactive 3-Card Router */}
+      <section aria-label="Choose your starting persona" className="space-y-4">
+        <div>
+          <h2 className="font-display text-2xl tracking-wide text-slate-100 sm:text-3xl">
+            Who Are You?
+          </h2>
+          <p className="text-xs text-slate-400 sm:text-sm">
+            Pick your starting background to get an instant curated shelf and
+            best-fit route.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {PERSONA_OPTIONS.map((persona) => {
+            const isSelected = persona.id === selectedPersona;
+            return (
+              <button
+                key={persona.id}
+                type="button"
+                onClick={() => setSelectedPersona(persona.id)}
+                aria-pressed={isSelected}
+                className={`rounded-2xl border p-5 text-left transition-all ${
+                  isSelected
+                    ? 'border-[var(--accent-blue)] bg-sky-500/10 shadow-lg ring-2 ring-[var(--accent-blue)]/35'
+                    : 'border-[#1E293B] bg-[#111827] hover:border-slate-600'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-base font-extrabold text-slate-50">
+                    {persona.title}
+                  </span>
+                  {isSelected && (
+                    <span className="rounded-full bg-[var(--accent-blue)]/20 px-2.5 py-0.5 text-[10px] font-bold text-sky-300 uppercase">
+                      Recommended
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                  {persona.tagline}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Recommended Shelf Preview for Selected Persona */}
+        <div className="rounded-2xl border border-[#1E293B] bg-[#0C1220] p-5 sm:p-6">
+          <div className="mb-5 flex flex-col gap-3 border-b border-[#1E293B] pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[11px] font-bold tracking-wider text-[var(--accent-gold)] uppercase">
+                {activePersona.recommendationTitle}
+              </p>
+              <p className="mt-1 text-xs text-slate-300 sm:text-sm">
+                {activePersona.recommendationDetail}
+              </p>
+            </div>
+            <Link
+              href={activePersona.ctaHref}
+              className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-sky-400/50 bg-sky-500/15 px-4 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/25 sm:self-auto"
+            >
+              <span>{activePersona.ctaLabel}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {activePersonaNodes.map((node) => (
+              <LoreCard
+                key={node.id}
+                node={node}
+                isSelected={node.id === selectedNodeId}
+                connectionCount={connectionCountMap.get(node.id) ?? 0}
+                fidelityBadge={getNodeFidelityBadge(
+                  node,
+                  CONNECTION_EDGES,
+                  nodeMap
+                )}
+                onSelect={onSelectNode}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works (3 Steps) */}
+      <section
+        aria-label="How DC Decoded works"
+        className="rounded-2xl border border-[#1E293B] bg-[#111827] p-5 sm:p-6"
+      >
+        <h2 className="font-display text-2xl tracking-wide text-slate-100 sm:text-3xl">
+          How It Works
+        </h2>
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {[
+            {
+              step: '1. Pick a story',
+              desc: 'Start with any movie, animated series, or comic arc via our Category Portals or Search.',
+              accent: 'text-sky-300 border-sky-500/35 bg-sky-500/10',
+            },
+            {
+              step: '2. See how it changed',
+              desc: 'Compare 5-dot Fidelity Scores, faithful comic beats, and screen deviations—with spoilers blurred.',
+              accent: 'text-amber-300 border-amber-500/35 bg-amber-500/10',
+            },
+            {
+              step: '3. Follow a track',
+              desc: 'Check off curated Beginner Tracks to build continuity confidence and unlock local badges.',
+              accent: 'text-emerald-300 border-emerald-500/35 bg-emerald-500/10',
+            },
+          ].map((item) => (
+            <div
+              key={item.step}
+              className="rounded-xl border border-[#1E293B] bg-[#090D16]/80 p-4"
+            >
+              <span
+                className={`inline-block rounded-lg border px-2.5 py-1 font-mono text-xs font-bold ${item.accent}`}
+              >
+                {item.step}
+              </span>
+              <p className="mt-2.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                {item.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Popular Starting Points */}
+      <section className="rounded-2xl border border-[#1E293B] bg-[#0C1220] p-5 sm:p-6">
+        <div className="mb-5 flex flex-col gap-2 border-b border-[#1E293B] pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <span className="text-[11px] font-bold tracking-wider text-sky-400 uppercase">
+              Popular Starting Points
+            </span>
+            <h2 className="font-display mt-1 text-2xl tracking-wide text-slate-100">
+              Batman Begins, Flashpoint &amp; All-Star Superman
+            </h2>
+          </div>
+          <Link
+            href="/explore"
+            className="inline-flex items-center gap-1.5 self-start text-xs font-semibold text-sky-300 hover:text-sky-200 sm:self-auto"
+          >
+            <span>Browse all {LORE_NODES.length} entries</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {popularStartingNodes.map((node) => (
+            <LoreCard
+              key={node.id}
+              node={node}
+              isSelected={node.id === selectedNodeId}
+              connectionCount={connectionCountMap.get(node.id) ?? 0}
+              fidelityBadge={getNodeFidelityBadge(
+                node,
+                CONNECTION_EDGES,
+                nodeMap
+              )}
+              onSelect={onSelectNode}
+            />
+          ))}
         </div>
       </section>
 
@@ -716,17 +1389,14 @@ export default function EditorialHub({
       <section aria-label="Main guide portals">
         <div className="mb-4 flex items-end justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold tracking-tight text-slate-100 sm:text-xl">
+            <h2 className="font-display text-2xl tracking-wide text-slate-100 sm:text-3xl">
               Choose Your Entry Portal
-            </h3>
+            </h2>
             <p className="text-xs text-slate-400 sm:text-sm">
-              Every portal opens a structured, numbered guide instead of an
-              unfiltered database dump.
+              Every portal opens a structured, numbered chaptered guide instead
+              of an unfiltered database dump.
             </p>
           </div>
-          <span className="hidden font-mono text-xs text-slate-400 sm:inline">
-            {LORE_NODES.length} stories • {CONNECTION_EDGES.length} connections
-          </span>
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -735,7 +1405,7 @@ export default function EditorialHub({
               key={portal.id}
               type="button"
               onClick={() => handleOpenPortal(portal.id)}
-              className={`group flex flex-col justify-between rounded-2xl border border-[#1E293B] bg-[#111827] p-6 text-left shadow-lg transition-all hover:-translate-y-0.5 hover:bg-[#141C2E] ${portal.accentBorder}`}
+              className={`group flex flex-col justify-between rounded-2xl border border-[#1E293B] bg-[#111827] p-6 text-left shadow-lg transition-all hover:-translate-y-0.5 hover:bg-[var(--surface-raised)] ${portal.accentBorder}`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -749,9 +1419,9 @@ export default function EditorialHub({
                   </span>
                 </div>
 
-                <h4 className="mt-5 text-xl font-extrabold tracking-tight text-slate-50 group-hover:text-sky-300">
+                <h3 className="mt-5 text-xl font-extrabold tracking-tight text-slate-50 group-hover:text-sky-300">
                   {portal.title}
-                </h4>
+                </h3>
                 <p className="mt-2 text-xs leading-relaxed text-slate-400 sm:text-sm">
                   {portal.description}
                 </p>
@@ -776,48 +1446,6 @@ export default function EditorialHub({
               </div>
             </button>
           ))}
-        </div>
-      </section>
-
-      {/* Featured Starter Shelf */}
-      <section className="rounded-2xl border border-[#1E293B] bg-[#0C1220] p-5 sm:p-6">
-        <div className="mb-5 flex flex-col gap-2 border-b border-[#1E293B] pb-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="text-[11px] font-bold tracking-wider text-sky-400 uppercase">
-              Editor’s Front-Row Shelf
-            </span>
-            <h3 className="mt-1 text-lg font-bold tracking-tight text-slate-100">
-              Start Here: 3 High-Impact Bridges Between Page &amp; Screen
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={() => onQuickSearchToExplorer('')}
-            className="inline-flex items-center gap-1.5 self-start text-xs font-semibold text-sky-300 hover:text-sky-200 sm:self-auto"
-          >
-            <span>Browse all {LORE_NODES.length} entries</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {['all-star-superman', 'superman-2025', 'the-batman-2022']
-            .map((id) => nodeMap.get(id))
-            .filter((node): node is LoreNode => Boolean(node))
-            .map((node) => (
-              <LoreCard
-                key={node.id}
-                node={node}
-                isSelected={node.id === selectedNodeId}
-                connectionCount={connectionCountMap.get(node.id) ?? 0}
-                fidelityBadge={getNodeFidelityBadge(
-                  node,
-                  CONNECTION_EDGES,
-                  nodeMap
-                )}
-                onSelect={onSelectNode}
-              />
-            ))}
         </div>
       </section>
     </div>

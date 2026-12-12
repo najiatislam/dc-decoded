@@ -1,19 +1,25 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowRight,
   BookOpen,
   Calendar,
-  CheckCircle2,
+  Check,
+  ChevronDown,
+  ChevronUp,
   Eye,
   EyeOff,
   Film,
   GitCompareArrows,
   Lock,
+  Share2,
   Tv,
   Users,
+  X,
 } from 'lucide-react';
+import { useAppShell } from '@/components/AppShell';
 import {
   CANON_STATUS_STYLES,
   MEDIUM_BADGE_STYLES,
@@ -25,6 +31,7 @@ import type { ConnectionEdge, LoreNode, MediumType } from '@/types/lore';
 interface ComparisonMatrixProps {
   spoilerShield: boolean;
   onSelectNodeInExplorer: (nodeId: string) => void;
+  initialComicId?: string;
 }
 
 interface ComicWithAdaptations {
@@ -35,23 +42,73 @@ interface ComicWithAdaptations {
   }>;
 }
 
-function getScreenIcon(medium: MediumType) {
+type FidelityFilter = 'all' | 'high' | 'balanced' | 'loose';
+
+const SCREEN_MEDIUM_FILTERS: Array<'All' | MediumType> = [
+  'All',
+  'Live-Action Film',
+  'Animated Film',
+  'Live-Action Series',
+  'Animated Series',
+];
+
+const FIDELITY_HEAT_CELLS: Record<
+  1 | 2 | 3 | 4 | 5,
+  { bg: string; badge: string; label: string }
+> = {
+  5: {
+    bg: 'bg-emerald-500/12 border-emerald-500/35',
+    badge: 'text-emerald-300',
+    label: '5/5 Beat-for-Beat',
+  },
+  4: {
+    bg: 'bg-teal-500/12 border-teal-500/35',
+    badge: 'text-teal-300',
+    label: '4/5 High Fidelity',
+  },
+  3: {
+    bg: 'bg-sky-500/12 border-sky-500/35',
+    badge: 'text-sky-300',
+    label: '3/5 Balanced Adaptation',
+  },
+  2: {
+    bg: 'bg-amber-500/12 border-amber-500/35',
+    badge: 'text-amber-300',
+    label: '2/5 Loose Remix',
+  },
+  1: {
+    bg: 'bg-rose-500/12 border-rose-500/35',
+    badge: 'text-rose-300',
+    label: '1/5 Multiversal Hinge',
+  },
+};
+
+function ScreenMediumIcon({
+  medium,
+  className,
+}: {
+  medium: MediumType;
+  className?: string;
+}) {
   switch (medium) {
     case 'Live-Action Film':
     case 'Animated Film':
-      return Film;
+      return <Film className={className} />;
     case 'Live-Action Series':
     case 'Animated Series':
-      return Tv;
+      return <Tv className={className} />;
     default:
-      return BookOpen;
+      return <BookOpen className={className} />;
   }
 }
 
 export default function ComparisonMatrix({
   spoilerShield,
   onSelectNodeInExplorer,
+  initialComicId,
 }: ComparisonMatrixProps) {
+  const { showToast } = useAppShell();
+
   const comicsWithAdaptations = useMemo<ComicWithAdaptations[]>(() => {
     const nodeMap = new Map(LORE_NODES.map((node) => [node.id, node]));
 
@@ -80,12 +137,27 @@ export default function ComparisonMatrix({
       .filter((entry) => entry.adaptations.length > 0);
   }, []);
 
-  const [selectedComicId, setSelectedComicId] = useState<string>(
-    () => comicsWithAdaptations[0]?.comic.id ?? ''
-  );
-  const [revealedSpoilerComicId, setRevealedSpoilerComicId] = useState<
-    string | null
-  >(null);
+  const resolvedInitialId = useMemo(() => {
+    if (
+      initialComicId &&
+      comicsWithAdaptations.some((c) => c.comic.id === initialComicId)
+    ) {
+      return initialComicId;
+    }
+    return comicsWithAdaptations[0]?.comic.id ?? '';
+  }, [comicsWithAdaptations, initialComicId]);
+
+  const [selectedComicId, setSelectedComicId] =
+    useState<string>(resolvedInitialId);
+  const [mediumFilter, setMediumFilter] = useState<'All' | MediumType>('All');
+  const [fidelityFilter, setFidelityFilter] = useState<FidelityFilter>('all');
+  const [revealedSpoilerIds, setRevealedSpoilerIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [expandedNotesIds, setExpandedNotesIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const activeEntry = useMemo(
     () =>
@@ -94,6 +166,20 @@ export default function ComparisonMatrix({
       ) ?? comicsWithAdaptations[0],
     [comicsWithAdaptations, selectedComicId]
   );
+
+  const filteredAdaptations = useMemo(() => {
+    if (!activeEntry) return [];
+    return activeEntry.adaptations.filter(({ edge, screenNode }) => {
+      if (mediumFilter !== 'All' && screenNode.medium !== mediumFilter) {
+        return false;
+      }
+      if (fidelityFilter === 'high' && edge.fidelityScore < 4) return false;
+      if (fidelityFilter === 'balanced' && edge.fidelityScore !== 3)
+        return false;
+      if (fidelityFilter === 'loose' && edge.fidelityScore > 2) return false;
+      return true;
+    });
+  }, [activeEntry, fidelityFilter, mediumFilter]);
 
   if (!activeEntry) {
     return (
@@ -104,37 +190,73 @@ export default function ComparisonMatrix({
   }
 
   const { comic, adaptations } = activeEntry;
-  const isSpoilerVisible =
-    !spoilerShield || revealedSpoilerComicId === comic.id;
+  const isComicSpoilerVisible =
+    !spoilerShield || Boolean(revealedSpoilerIds[comic.id]);
+
+  const handleCopyShareLink = async () => {
+    if (typeof window === 'undefined') return;
+    const url = `${window.location.origin}/matrix?comic=${encodeURIComponent(
+      comic.id
+    )}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      showToast('Shareable comparison link copied!', 'success');
+      window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      showToast(`Copy link: ${url}`, 'info');
+    }
+  };
+
+  const toggleNotes = (edgeId: string) => {
+    setExpandedNotesIds((prev) => ({ ...prev, [edgeId]: !prev[edgeId] }));
+  };
+
+  const toggleSpoilerFor = (id: string) => {
+    setRevealedSpoilerIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   return (
     <div className="space-y-6">
-      {/* Header & Source Comic Selector */}
-      <section className="rounded-2xl border border-[#1E293B] bg-[#111827] p-4 sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Header, Comic Selector & Medium/Fidelity Filters */}
+      <section className="rounded-2xl border border-[#1E293B] bg-[#111827] p-4 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-amber-500/15 text-amber-300">
               <GitCompareArrows className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold tracking-tight text-slate-100">
+              <h1 className="font-display text-3xl tracking-wide text-slate-100 sm:text-4xl">
                 Comic vs. Screen Matrix
-              </h2>
-              <p className="text-xs text-slate-400">
-                Compare an original DC comic arc side-by-side against every
-                live-action and animated adaptation.
+              </h1>
+              <p className="text-xs text-slate-400 sm:text-sm">
+                Compare an original DC comic arc against its adaptations with
+                heat-colored fidelity scores and diff markers.
               </p>
             </div>
           </div>
 
-          <span className="self-start rounded-full border border-[#1E293B] bg-[#090D16] px-3 py-1 text-xs font-medium text-slate-300 sm:self-auto">
-            {adaptations.length} screen{' '}
-            {adaptations.length === 1 ? 'adaptation' : 'adaptations'} mapped
-          </span>
+          <button
+            type="button"
+            onClick={handleCopyShareLink}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-sky-500/40 bg-sky-500/15 px-4 py-2 text-xs font-semibold text-sky-200 transition-colors hover:bg-sky-500/25 sm:self-auto"
+          >
+            {copiedLink ? (
+              <>
+                <Check className="h-4 w-4 text-emerald-400" />
+                <span>Comparison Link Copied!</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="h-4 w-4" />
+                <span>Copy shareable comparison link</span>
+              </>
+            )}
+          </button>
         </div>
 
         {/* Comic Selector Pills */}
-        <div className="mt-4 border-t border-[#1E293B] pt-4">
+        <div className="mt-5 border-t border-[#1E293B] pt-4">
           <p className="mb-2.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
             Select Source Comic Arc
           </p>
@@ -165,93 +287,520 @@ export default function ComparisonMatrix({
             })}
           </div>
         </div>
+
+        {/* Medium & Fidelity Filters + Diff Legend */}
+        <div className="mt-4 flex flex-col gap-3 border-t border-[#1E293B] pt-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {SCREEN_MEDIUM_FILTERS.map((med) => (
+                <button
+                  key={med}
+                  type="button"
+                  onClick={() => setMediumFilter(med)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    mediumFilter === med
+                      ? 'border-sky-400/60 bg-sky-500/15 text-sky-200'
+                      : 'border-[#1E293B] bg-[#090D16] text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {med === 'All' ? 'All Screen Mediums' : med}
+                </button>
+              ))}
+            </div>
+
+            <span
+              aria-hidden="true"
+              className="hidden h-4 w-px bg-[#1E293B] sm:inline-block"
+            />
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'all', label: 'All Fidelity' },
+                  { id: 'high', label: 'High (4–5)' },
+                  { id: 'balanced', label: 'Balanced (3)' },
+                  { id: 'loose', label: 'Loose (1–2)' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setFidelityFilter(item.id)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    fidelityFilter === item.id
+                      ? 'border-[var(--accent-gold)]/60 bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]'
+                      : 'border-[#1E293B] bg-[#090D16] text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+            <span className="inline-flex items-center gap-1 text-emerald-400">
+              <strong className="font-mono">✓</strong> Kept
+            </span>
+            <span className="inline-flex items-center gap-1 text-sky-300">
+              <strong className="font-mono">~</strong> Adapted
+            </span>
+            <span className="inline-flex items-center gap-1 text-amber-400">
+              <strong className="font-mono">✗</strong> Changed
+            </span>
+            <span className="font-mono text-slate-300">
+              ({filteredAdaptations.length}/{adaptations.length} shown)
+            </span>
+          </div>
+        </div>
       </section>
 
-      {/* Side-by-Side Comparison Columns */}
-      <section aria-label="Comic vs Screen side-by-side comparison">
-        <div className="grid grid-cols-1 gap-4 lg:grid-flow-col lg:auto-cols-[minmax(310px,1fr)] lg:overflow-x-auto lg:pb-2">
-          {/* Column 1: Original Source Comic */}
-          <article className="flex flex-col justify-between rounded-2xl border border-sky-500/40 bg-[#111827] p-5 shadow-lg">
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-sky-300 uppercase">
+      {filteredAdaptations.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[#1E293B] bg-[#111827] p-8 text-center">
+          <p className="text-sm font-semibold text-slate-200">
+            No adaptations match the selected medium or fidelity filter
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setMediumFilter('All');
+              setFidelityFilter('all');
+            }}
+            className="mt-3 rounded-xl border border-sky-500/40 bg-sky-500/15 px-4 py-2 text-xs font-semibold text-sky-300"
+          >
+            Reset matrix filters
+          </button>
+        </div>
+      ) : (
+        <>
+          {/* =============================================================== */}
+          {/* DESKTOP STICKY HEADER + STICKY FIRST COLUMN TABLE (>= 768px)   */}
+          {/* =============================================================== */}
+          <section
+            aria-label="Desktop side-by-side comparison table"
+            className="hidden overflow-auto rounded-2xl border border-[#1E293B] bg-[#0B101B] shadow-xl md:block md:max-h-[78vh]"
+          >
+            <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left">
+              <thead>
+                <tr>
+                  {/* Top-Left Sticky Corner Cell */}
+                  <th
+                    scope="col"
+                    className="sticky top-0 left-0 z-30 w-[300px] min-w-[280px] border-r border-b border-[#1E293B] bg-[#0F172A] p-4 align-top"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-sky-300 uppercase">
+                        <BookOpen className="h-3 w-3" />
+                        Source Comic
+                      </span>
+                      <span className="font-mono text-xs font-bold text-slate-300">
+                        {comic.year}
+                      </span>
+                    </div>
+                    <h2 className="mt-2.5 text-lg font-extrabold text-slate-50">
+                      {comic.title}
+                    </h2>
+                    <p className="mt-1 text-[11px] font-normal text-slate-400">
+                      {comic.creators.join(', ')}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onSelectNodeInExplorer(comic.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/20"
+                      >
+                        <span>Explorer</span>
+                        <ArrowRight className="h-3 w-3" />
+                      </button>
+                      <Link
+                        href={`/node/${comic.id}`}
+                        className="inline-flex items-center rounded-lg border border-[#1E293B] bg-[#090D16] px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:border-slate-600"
+                      >
+                        Lore Page
+                      </Link>
+                    </div>
+                  </th>
+
+                  {/* Sticky Screen Adaptation Header Cells */}
+                  {filteredAdaptations.map(({ edge, screenNode }) => {
+                    const mediumStyle = MEDIUM_BADGE_STYLES[screenNode.medium];
+                    const canonStyle = CANON_STATUS_STYLES[screenNode.canonStatus];
+
+                    return (
+                      <th
+                        key={edge.id}
+                        scope="col"
+                        className="sticky top-0 z-20 min-w-[290px] border-r border-b border-[#1E293B] bg-[#111827] p-4 align-top last:border-r-0"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${mediumStyle.badge}`}
+                          >
+                            <ScreenMediumIcon
+                              medium={screenNode.medium}
+                              className="h-3 w-3"
+                            />
+                            <span>{screenNode.medium}</span>
+                          </span>
+                          <span className="font-mono text-xs font-bold text-slate-400">
+                            {screenNode.year}
+                          </span>
+                        </div>
+
+                        <h2 className="mt-2.5 text-lg font-extrabold text-slate-50">
+                          {screenNode.title}
+                        </h2>
+
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          <span className="rounded border border-[#1E293B] bg-[#090D16] px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                            {screenNode.universe}
+                          </span>
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${canonStyle}`}
+                          >
+                            {screenNode.canonStatus}
+                          </span>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onSelectNodeInExplorer(screenNode.id)
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#1E293B] bg-[#090D16] px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-sky-500/50 hover:text-sky-300"
+                          >
+                            <span>Open in Explorer</span>
+                            <ArrowRight className="h-3 w-3 text-sky-400" />
+                          </button>
+                          <Link
+                            href={`/node/${screenNode.id}`}
+                            className="inline-flex items-center rounded-lg border border-[#1E293B] bg-[#090D16] px-2.5 py-1 text-[11px] font-semibold text-slate-400 hover:text-slate-200"
+                          >
+                            Lore Page
+                          </Link>
+                        </div>
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+
+              <tbody>
+                {/* Row 1: Premise & Heat-Colored Fidelity Cell */}
+                <tr>
+                  <th
+                    scope="row"
+                    className="sticky left-0 z-10 border-r border-b border-[#1E293B] bg-[#0F172A] p-4 align-top font-normal"
+                  >
+                    <p className="text-[11px] font-bold tracking-wider text-sky-400 uppercase">
+                      Source Premise &amp; Cast
+                    </p>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-200">
+                      {comic.beginnerSummary}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-1">
+                      {comic.keyCharacters.slice(0, 5).map((char) => (
+                        <span
+                          key={char}
+                          className="rounded border border-[#1E293B] bg-[#090D16] px-1.5 py-0.5 text-[10px] text-slate-300"
+                        >
+                          {char}
+                        </span>
+                      ))}
+                    </div>
+                  </th>
+
+                  {filteredAdaptations.map(({ edge }) => {
+                    const heat = FIDELITY_HEAT_CELLS[edge.fidelityScore];
+                    const rel = RELATION_META[edge.relationType];
+                    return (
+                      <td
+                        key={`${edge.id}-fidelity`}
+                        className="border-r border-b border-[#1E293B] p-4 align-top last:border-r-0"
+                      >
+                        <div className={`rounded-xl border p-3.5 ${heat.bg}`}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`font-mono text-xs font-extrabold ${heat.badge}`}
+                            >
+                              {heat.label}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              {[1, 2, 3, 4, 5].map((dot) => (
+                                <span
+                                  key={dot}
+                                  className={`h-2 w-2 rounded-full ${
+                                    dot <= edge.fidelityScore
+                                      ? 'bg-current ' + heat.badge
+                                      : 'bg-slate-700'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                          <div className="mt-2.5">
+                            <span
+                              className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${rel.badge}`}
+                            >
+                              {rel.label}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+
+                {/* Row 2: Visual Diff Breakdown (✓ Kept, ~ Adapted, ✗ Changed) + Expandable Notes */}
+                <tr>
+                  <th
+                    scope="row"
+                    className="sticky left-0 z-10 border-r border-b border-[#1E293B] bg-[#0F172A] p-4 align-top font-normal"
+                  >
+                    <p className="text-[11px] font-bold tracking-wider text-slate-300 uppercase">
+                      Page-to-Screen Diffs
+                    </p>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                      Compare faithful comic beats (✓), medium &amp; tone
+                      adaptations (~), and major changes on screen (✗).
+                    </p>
+                  </th>
+
+                  {filteredAdaptations.map(({ edge, screenNode }) => {
+                    const isExpanded = Boolean(expandedNotesIds[edge.id]);
+                    return (
+                      <td
+                        key={`${edge.id}-diffs`}
+                        className="border-r border-b border-[#1E293B] p-4 align-top last:border-r-0"
+                      >
+                        <div className="space-y-3">
+                          {/* ✓ Kept */}
+                          <div>
+                            <p className="text-[10px] font-bold tracking-wider text-emerald-400 uppercase">
+                              Kept Faithful
+                            </p>
+                            <ul className="mt-1.5 space-y-1.5">
+                              {edge.whatStayedFaithful.map((item) => (
+                                <li
+                                  key={item}
+                                  className="flex items-start gap-2 text-xs leading-relaxed text-slate-200"
+                                >
+                                  <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-emerald-500/20 font-mono text-[11px] font-bold text-emerald-300">
+                                    ✓
+                                  </span>
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          {/* ✗ Changed */}
+                          <div>
+                            <p className="text-[10px] font-bold tracking-wider text-amber-400 uppercase">
+                              Changed on Screen
+                            </p>
+                            <ul className="mt-1.5 space-y-1.5">
+                              {edge.whatChangedOnScreen.map((item) => (
+                                <li
+                                  key={item}
+                                  className="flex items-start gap-2 text-xs leading-relaxed text-slate-300"
+                                >
+                                  <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-rose-500/20 font-mono text-[11px] font-bold text-rose-300">
+                                    ✗
+                                  </span>
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          {/* ~ Adapted + Expandable Detailed Notes */}
+                          <div className="rounded-xl border border-[#1E293B] bg-[#090D16] p-3">
+                            <button
+                              type="button"
+                              onClick={() => toggleNotes(edge.id)}
+                              className="flex w-full items-center justify-between gap-2 text-left text-xs font-semibold text-sky-300"
+                            >
+                              <span className="inline-flex items-center gap-2">
+                                <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-sky-500/20 font-mono text-[11px] font-bold text-sky-300">
+                                  ~
+                                </span>
+                                <span>
+                                  {isExpanded
+                                    ? 'Hide adaptation notes'
+                                    : 'Expand adaptation notes'}
+                                </span>
+                              </span>
+                              {isExpanded ? (
+                                <ChevronUp className="h-3.5 w-3.5" />
+                              ) : (
+                                <ChevronDown className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+
+                            {isExpanded && (
+                              <div className="mt-2.5 space-y-2 border-t border-[#1E293B] pt-2.5 text-xs leading-relaxed text-slate-300">
+                                <p>{screenNode.deepLoreBreakdown}</p>
+                                <p className="text-[11px] text-slate-400">
+                                  <strong className="text-slate-200">
+                                    Creators:{' '}
+                                  </strong>
+                                  {screenNode.creators.join(', ')}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+
+                {/* Row 3: Spoiler-Protected Endings */}
+                <tr>
+                  <th
+                    scope="row"
+                    className="sticky left-0 z-10 border-r border-[#1E293B] bg-[#0F172A] p-4 align-top font-normal"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-rose-300 uppercase">
+                        <Lock className="h-3 w-3 text-rose-400" />
+                        Comic Ending
+                      </span>
+                      {spoilerShield && (
+                        <button
+                          type="button"
+                          onClick={() => toggleSpoilerFor(comic.id)}
+                          className="rounded border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-200"
+                        >
+                          {isComicSpoilerVisible ? 'Hide' : 'Reveal'}
+                        </button>
+                      )}
+                    </div>
+
+                    <p
+                      aria-hidden={!isComicSpoilerVisible}
+                      onClick={() => {
+                        if (spoilerShield && !isComicSpoilerVisible) {
+                          toggleSpoilerFor(comic.id);
+                        }
+                      }}
+                      className={`mt-2 text-xs leading-relaxed text-slate-200 transition-all ${
+                        isComicSpoilerVisible
+                          ? 'blur-none'
+                          : 'cursor-pointer blur-sm select-none'
+                      }`}
+                    >
+                      {comic.spoilerEnding}
+                    </p>
+                  </th>
+
+                  {filteredAdaptations.map(({ edge, screenNode }) => {
+                    const isScreenSpoilerVisible =
+                      !spoilerShield ||
+                      Boolean(revealedSpoilerIds[screenNode.id]);
+
+                    return (
+                      <td
+                        key={`${edge.id}-ending`}
+                        className="border-r border-[#1E293B] p-4 align-top last:border-r-0"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider text-rose-300 uppercase">
+                            <Lock className="h-3 w-3 text-rose-400" />
+                            Screen Ending
+                          </span>
+                          {spoilerShield && (
+                            <button
+                              type="button"
+                              onClick={() => toggleSpoilerFor(screenNode.id)}
+                              className="rounded border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-200"
+                            >
+                              {isScreenSpoilerVisible ? 'Hide' : 'Reveal'}
+                            </button>
+                          )}
+                        </div>
+                        <p
+                          aria-hidden={!isScreenSpoilerVisible}
+                          onClick={() => {
+                            if (spoilerShield && !isScreenSpoilerVisible) {
+                              toggleSpoilerFor(screenNode.id);
+                            }
+                          }}
+                          className={`mt-2 text-xs leading-relaxed text-slate-300 transition-all ${
+                            isScreenSpoilerVisible
+                              ? 'blur-none'
+                              : 'cursor-pointer blur-sm select-none'
+                          }`}
+                        >
+                          {screenNode.spoilerEnding}
+                        </p>
+                      </td>
+                    );
+                  })}
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          {/* =============================================================== */}
+          {/* MOBILE STACKED COMPARISON CARDS (< 768px)                       */}
+          {/* =============================================================== */}
+          <section
+            aria-label="Mobile stacked comparison cards"
+            className="space-y-4 md:hidden"
+          >
+            {/* Stacked Source Comic Card */}
+            <article className="rounded-2xl border border-sky-500/45 bg-[#111827] p-4 shadow-lg">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-300 uppercase">
                   <BookOpen className="h-3 w-3" />
                   Original Source Comic
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-slate-300">
+                <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-slate-300">
                   <Calendar className="h-3.5 w-3.5 text-slate-400" />
                   {comic.year}
                 </span>
               </div>
 
-              <div>
-                <h3 className="text-lg font-bold tracking-tight text-slate-50">
-                  {comic.title}
-                </h3>
-                <p className="mt-1 text-xs text-slate-400">
-                  <span className="font-semibold text-slate-300">
-                    Creators:{' '}
+              <h2 className="mt-2.5 text-lg font-bold text-slate-50">
+                {comic.title}
+              </h2>
+              <p className="mt-1 text-xs text-slate-400">
+                Creators: {comic.creators.join(', ')}
+              </p>
+
+              <p className="mt-3 text-xs leading-relaxed text-slate-200">
+                {comic.beginnerSummary}
+              </p>
+
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <Users className="h-3.5 w-3.5 text-slate-400" />
+                {comic.keyCharacters.slice(0, 4).map((char) => (
+                  <span
+                    key={char}
+                    className="rounded border border-[#1E293B] bg-[#090D16] px-2 py-0.5 text-[10px] text-slate-300"
+                  >
+                    {char}
                   </span>
-                  {comic.creators.join(', ')}
-                </p>
+                ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded-md border border-[#1E293B] bg-[#090D16] px-2 py-0.5 text-[11px] font-medium text-slate-300">
-                  {comic.universe}
-                </span>
-                <span
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${CANON_STATUS_STYLES[comic.canonStatus]}`}
-                >
-                  {comic.canonStatus}
-                </span>
-              </div>
-
-              <div>
-                <h4 className="text-[11px] font-bold tracking-wider text-sky-400 uppercase">
-                  Source Premise
-                </h4>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-200 sm:text-sm">
-                  {comic.beginnerSummary}
-                </p>
-              </div>
-
-              <div>
-                <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                  <Users className="h-3.5 w-3.5" />
-                  <span>Key Characters</span>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {comic.keyCharacters.map((character) => (
-                    <span
-                      key={character}
-                      className="rounded-lg border border-[#1E293B] bg-[#090D16] px-2 py-0.5 text-[11px] text-slate-300"
-                    >
-                      {character}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Spoiler-Protected Ending */}
-              <div className="rounded-xl border border-rose-500/30 bg-rose-950/15 p-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-rose-300 uppercase">
-                    <Lock className="h-3 w-3 text-rose-400" />
+              {/* Comic Spoiler Ending */}
+              <div className="mt-3 rounded-xl border border-rose-500/30 bg-rose-950/15 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-300 uppercase">
+                    <Lock className="h-3 w-3" />
                     Comic Ending
                   </span>
-
                   {spoilerShield && (
                     <button
                       type="button"
-                      onClick={() =>
-                        setRevealedSpoilerComicId((prev) =>
-                          prev === comic.id ? null : comic.id
-                        )
-                      }
-                      className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-200 hover:bg-rose-500/20"
+                      onClick={() => toggleSpoilerFor(comic.id)}
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-200"
                     >
-                      {isSpoilerVisible ? (
+                      {isComicSpoilerVisible ? (
                         <>
                           <EyeOff className="h-3 w-3" />
                           <span>Hide</span>
@@ -265,205 +814,168 @@ export default function ComparisonMatrix({
                     </button>
                   )}
                 </div>
-
-                <div
-                  onClick={() => {
-                    if (spoilerShield && !isSpoilerVisible) {
-                      setRevealedSpoilerComicId(comic.id);
-                    }
-                  }}
-                  role={
-                    spoilerShield && !isSpoilerVisible ? 'button' : undefined
-                  }
-                  tabIndex={spoilerShield && !isSpoilerVisible ? 0 : undefined}
-                  onKeyDown={(event) => {
-                    if (
-                      spoilerShield &&
-                      !isSpoilerVisible &&
-                      (event.key === 'Enter' || event.key === ' ')
-                    ) {
-                      event.preventDefault();
-                      setRevealedSpoilerComicId(comic.id);
-                    }
-                  }}
-                  className={`mt-2 rounded-lg p-1.5 ${
-                    spoilerShield && !isSpoilerVisible
-                      ? 'cursor-pointer select-none hover:bg-rose-500/5'
-                      : ''
+                <p
+                  aria-hidden={!isComicSpoilerVisible}
+                  className={`mt-1.5 text-xs leading-relaxed text-slate-200 ${
+                    isComicSpoilerVisible ? 'blur-none' : 'blur-sm select-none'
                   }`}
                 >
-                  <p
-                    className={`text-xs leading-relaxed text-slate-200 transition-all duration-200 ${
-                      isSpoilerVisible ? 'blur-none' : 'blur-sm'
-                    }`}
-                  >
-                    {comic.spoilerEnding}
-                  </p>
-                  {spoilerShield && !isSpoilerVisible && (
-                    <div className="mt-2 flex justify-center">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-rose-400/40 bg-[#090D16]/90 px-2.5 py-0.5 text-[10px] font-semibold text-rose-200">
-                        <Eye className="h-3 w-3" />
-                        Click to reveal comic ending
-                      </span>
-                    </div>
-                  )}
-                </div>
+                  {comic.spoilerEnding}
+                </p>
               </div>
-            </div>
+            </article>
 
-            <div className="mt-5 border-t border-[#1E293B] pt-4">
-              <button
-                type="button"
-                onClick={() => onSelectNodeInExplorer(comic.id)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300 transition-colors hover:bg-sky-500/20"
-              >
-                <span>Open Source in Explorer</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </article>
+            {/* Stacked Adaptation Cards */}
+            {filteredAdaptations.map(({ edge, screenNode }) => {
+              const mediumStyle = MEDIUM_BADGE_STYLES[screenNode.medium];
+              const canonStyle = CANON_STATUS_STYLES[screenNode.canonStatus];
+              const heat = FIDELITY_HEAT_CELLS[edge.fidelityScore];
+              const rel = RELATION_META[edge.relationType];
+              const isExpanded = Boolean(expandedNotesIds[edge.id]);
 
-          {/* Columns 2+: Screen Adaptations */}
-          {adaptations.map(({ edge, screenNode }) => {
-            const mediumStyle = MEDIUM_BADGE_STYLES[screenNode.medium];
-            const canonStyle = CANON_STATUS_STYLES[screenNode.canonStatus];
-            const relationMeta = RELATION_META[edge.relationType];
-            const ScreenIcon = getScreenIcon(screenNode.medium);
-
-            return (
-              <article
-                key={edge.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#1E293B] bg-[#111827] p-5 shadow-lg transition-colors hover:border-slate-700"
-              >
-                <div className="space-y-4">
-                  {/* Medium + Year */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+              return (
+                <article
+                  key={edge.id}
+                  className="rounded-2xl border border-[#1E293B] bg-[#111827] p-4 shadow-lg"
+                >
+                  <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${mediumStyle.badge}`}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${mediumStyle.badge}`}
                     >
-                      <ScreenIcon className="h-3 w-3" />
-                      {screenNode.medium}
+                      <ScreenMediumIcon
+                        medium={screenNode.medium}
+                        className="h-3 w-3"
+                      />
+                      <span>{screenNode.medium}</span>
                     </span>
                     <span className="font-mono text-xs font-semibold text-slate-400">
                       {screenNode.year}
                     </span>
                   </div>
 
-                  {/* Title & Relation Type */}
-                  <div>
-                    <h3 className="text-lg font-bold tracking-tight text-slate-50">
-                      {screenNode.title}
-                    </h3>
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-md border border-[#1E293B] bg-[#090D16] px-2 py-0.5 text-[11px] font-medium text-slate-300">
-                        {screenNode.universe}
-                      </span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${canonStyle}`}
-                      >
-                        {screenNode.canonStatus}
-                      </span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${relationMeta.badge}`}
-                      >
-                        {relationMeta.label}
-                      </span>
-                    </div>
+                  <h3 className="mt-2.5 text-base font-bold text-slate-50">
+                    {screenNode.title}
+                  </h3>
+
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    <span className="rounded border border-[#1E293B] bg-[#090D16] px-2 py-0.5 text-[10px] text-slate-300">
+                      {screenNode.universe}
+                    </span>
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${canonStyle}`}
+                    >
+                      {screenNode.canonStatus}
+                    </span>
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${rel.badge}`}
+                    >
+                      {rel.label}
+                    </span>
                   </div>
 
-                  {/* Visual 5-dot Fidelity Score */}
-                  <div className="rounded-xl border border-[#1E293B] bg-[#090D16]/80 px-3.5 py-2.5">
+                  {/* Heat-colored Fidelity Banner */}
+                  <div className={`mt-3 rounded-xl border p-3 ${heat.bg}`}>
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-slate-400">
-                        Fidelity Score
-                      </span>
-                      <div
-                        className="flex items-center gap-2"
-                        aria-label={`Fidelity score ${edge.fidelityScore} out of 5`}
+                      <span
+                        className={`font-mono text-xs font-bold ${heat.badge}`}
                       >
-                        <div className="flex items-center gap-1">
-                          {[1, 2, 3, 4, 5].map((dot) => {
-                            const isFilled = dot <= edge.fidelityScore;
-                            const fillColor =
-                              edge.fidelityScore >= 4
-                                ? 'bg-emerald-400'
-                                : edge.fidelityScore === 3
-                                  ? 'bg-sky-400'
-                                  : 'bg-amber-400';
-
-                            return (
-                              <span
-                                key={dot}
-                                className={`h-2.5 w-2.5 rounded-full ${
-                                  isFilled ? fillColor : 'bg-slate-700'
-                                }`}
-                              />
-                            );
-                          })}
-                        </div>
-                        <span className="font-mono text-xs font-bold text-slate-200">
-                          {edge.fidelityScore}/5
-                        </span>
+                        {heat.label}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((dot) => (
+                          <span
+                            key={dot}
+                            className={`h-2 w-2 rounded-full ${
+                              dot <= edge.fidelityScore
+                                ? 'bg-current ' + heat.badge
+                                : 'bg-slate-700'
+                            }`}
+                          />
+                        ))}
                       </div>
                     </div>
                   </div>
 
-                  {/* What Stayed Faithful */}
-                  <div>
-                    <h4 className="text-[10px] font-bold tracking-wider text-emerald-400 uppercase">
-                      What Stayed Faithful
-                    </h4>
-                    <ul className="mt-2 space-y-2">
+                  {/* Visual Diffs */}
+                  <div className="mt-3 space-y-2.5">
+                    <ul className="space-y-1.5">
                       {edge.whatStayedFaithful.map((item) => (
                         <li
                           key={item}
-                          className="flex items-start gap-2 text-xs leading-relaxed text-slate-200"
+                          className="flex items-start gap-2 text-xs text-slate-200"
                         >
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-emerald-500/20 font-mono text-[11px] font-bold text-emerald-300">
+                            ✓
+                          </span>
                           <span>{item}</span>
                         </li>
                       ))}
-                    </ul>
-                  </div>
-
-                  {/* What Changed on Screen */}
-                  <div>
-                    <h4 className="text-[10px] font-bold tracking-wider text-amber-400 uppercase">
-                      What Changed on Screen
-                    </h4>
-                    <ul className="mt-2 space-y-2">
                       {edge.whatChangedOnScreen.map((item) => (
                         <li
                           key={item}
-                          className="flex items-start gap-2 text-xs leading-relaxed text-slate-300"
+                          className="flex items-start gap-2 text-xs text-slate-300"
                         >
-                          <span
-                            aria-hidden="true"
-                            className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-400"
-                          />
+                          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-rose-500/20 font-mono text-[11px] font-bold text-rose-300">
+                            <X className="h-3 w-3" />
+                          </span>
                           <span>{item}</span>
                         </li>
                       ))}
                     </ul>
-                  </div>
-                </div>
 
-                {/* Open in Explorer CTA */}
-                <div className="mt-5 border-t border-[#1E293B] pt-4">
-                  <button
-                    type="button"
-                    onClick={() => onSelectNodeInExplorer(screenNode.id)}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#1E293B] bg-[#090D16] px-3.5 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-sky-500/50 hover:bg-sky-500/15 hover:text-sky-200"
-                  >
-                    <span>Open in Explorer</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-sky-400" />
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+                    <div className="rounded-xl border border-[#1E293B] bg-[#090D16] p-3">
+                      <button
+                        type="button"
+                        onClick={() => toggleNotes(edge.id)}
+                        className="flex w-full items-center justify-between text-xs font-semibold text-sky-300"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-sky-500/20 font-mono text-[11px] font-bold">
+                            ~
+                          </span>
+                          <span>
+                            {isExpanded
+                              ? 'Hide detailed notes'
+                              : 'Detailed adaptation notes'}
+                          </span>
+                        </span>
+                        {isExpanded ? (
+                          <ChevronUp className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+
+                      {isExpanded && (
+                        <p className="mt-2 border-t border-[#1E293B] pt-2 text-xs leading-relaxed text-slate-300">
+                          {screenNode.deepLoreBreakdown}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onSelectNodeInExplorer(screenNode.id)}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#090D16] px-3 py-2 text-xs font-semibold text-slate-200"
+                    >
+                      <span>Open in Explorer</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-sky-400" />
+                    </button>
+                    <Link
+                      href={`/node/${screenNode.id}`}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-sky-500/35 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300"
+                    >
+                      Lore Page
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        </>
+      )}
     </div>
   );
 }

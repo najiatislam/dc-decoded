@@ -649,6 +649,381 @@ export const LORE_NODES: LoreNode[] = [
     ],
     glossaryTerms: ['elseworlds', 'multiverse'],
   },
+  {
+    id: 'wonder-woman-hiketeia-2002',
+    title: 'Wonder Woman: The Hiketeia',
+    year: 2002,
+    medium: 'Comic Arc',
+    universe: 'DC Comics Continuity',
+    canonStatus: 'Source Material',
+    creators: ['Greg Rucka', 'J. G. Jones'],
+    beginnerSummary:
+      'Wonder Woman grants ancient ritual protection to a young woman, forcing Diana into direct conflict with Batman when justice and compassion clash.',
+    deepLoreBreakdown:
+      'A compact, character-focused graphic novel that helped define modern Diana as both warrior and diplomat, The Hiketeia explores Greek duty, sanctuary, and moral absolutism. It became a key tonal reference for stories that emphasize Wonder Woman’s mythic roots and ethical conviction over spectacle.',
+    spoilerEnding:
+      'Diana honors the Hiketeia oath until the ritual is fulfilled, then allows Batman to take Danielle while warning him never to mistake her mercy for weakness.',
+    keyCharacters: [
+      'Diana Prince / Wonder Woman',
+      'Bruce Wayne / Batman',
+      'Danielle Wellys',
+    ],
+    glossaryTerms: ['legacy-character', 'retcon'],
+  },
+  {
+    id: 'wonder-woman-2017',
+    title: 'Wonder Woman',
+    year: 2017,
+    medium: 'Live-Action Film',
+    universe: 'DCEU (2013–2023)',
+    canonStatus: 'Hard Canon',
+    creators: ['Patty Jenkins', 'Allan Heinberg'],
+    beginnerSummary:
+      'Diana leaves Themyscira during World War I, believing she can end humanity’s suffering by defeating Ares, the god of war.',
+    deepLoreBreakdown:
+      'Positioned as a DCEU-era prequel after Diana’s introduction in Batman v Superman, the film blends mythic origin storytelling with trench-war realism and established Gal Gadot as the franchise’s emotional anchor. It reframed Wonder Woman for mainstream audiences as equal parts compassion and battlefield force.',
+    spoilerEnding:
+      'Diana kills Ares but realizes conflict comes from human choices as much as gods, choosing to keep fighting for humanity across the centuries.',
+    keyCharacters: [
+      'Diana Prince / Wonder Woman',
+      'Steve Trevor',
+      'Ares',
+      'Hippolyta',
+      'Antiope',
+    ],
+    glossaryTerms: ['legacy-character', 'dcu-vs-dceu'],
+  },
+  {
+    id: 'aquaman-throne-of-atlantis-2012',
+    title: 'Aquaman: Throne of Atlantis',
+    year: 2012,
+    medium: 'Comic Arc',
+    universe: 'DC Comics Continuity',
+    canonStatus: 'Source Material',
+    creators: ['Geoff Johns', 'Ivan Reis'],
+    beginnerSummary:
+      'As Atlantis wages war on the surface world, Arthur Curry must accept his heritage and claim the throne to stop a global catastrophe.',
+    deepLoreBreakdown:
+      'Published during The New 52 era, Throne of Atlantis elevated Aquaman from punchline to geopolitical powerhouse by blending royal succession drama with Justice League-scale warfare. It also clarified Atlantis as a technologically advanced civilization with internal factions and conflicting ideas of leadership.',
+    spoilerEnding:
+      'Arthur defeats Orm and claims kingship, preventing full-scale war and setting Atlantis on a fragile path toward diplomacy.',
+    keyCharacters: [
+      'Arthur Curry / Aquaman',
+      'Orm / Ocean Master',
+      'Mera',
+      'Vulko',
+      'The Trench',
+    ],
+    glossaryTerms: ['reboot', 'legacy-character'],
+  },
+  {
+    id: 'aquaman-2018',
+    title: 'Aquaman',
+    year: 2018,
+    medium: 'Live-Action Film',
+    universe: 'DCEU (2013–2023)',
+    canonStatus: 'Hard Canon',
+    creators: ['James Wan', 'David Leslie Johnson-McGoldrick'],
+    beginnerSummary:
+      'Arthur Curry must unite the seas and surface before his half-brother Orm triggers war against the human world.',
+    deepLoreBreakdown:
+      'Expanding Arthur’s BvS/Justice League-era setup into a globe-spanning fantasy adventure, Aquaman embraced bright comic-book maximalism and Atlantean world-building. The film adapted key elements of Throne of Atlantis while introducing the Trench, the Karathen, and a high-energy Indiana Jones-style retrieval quest for the trident.',
+    spoilerEnding:
+      'Arthur retrieves Atlan’s trident, defeats Orm in ritual combat, and is recognized as the rightful king by both Atlantis and surface allies.',
+    keyCharacters: [
+      'Arthur Curry / Aquaman',
+      'Mera',
+      'Orm / Ocean Master',
+      'Black Manta',
+      'Atlanna',
+      'Nuidis Vulko',
+    ],
+    glossaryTerms: ['dcu-vs-dceu', 'legacy-character'],
+  },
+  {
+    id: 'green-lantern-rebirth-2004',
+    title: 'Green Lantern: Rebirth',
+    year: 2004,
+    medium: 'Comic Arc',
+    universe: 'DC Comics Continuity',
+    canonStatus: 'Source Material',
+    creators: ['Geoff Johns', 'Ethan Van Sciver'],
+    beginnerSummary:
+      'Hal Jordan returns from disgrace and death as the Green Lantern mythos is rebuilt around fear entity Parallax and a restored Corps.',
+    deepLoreBreakdown:
+      'This six-issue relaunch is the modern foundation for most Green Lantern adaptations, redefining emotional spectrum lore and rehabilitating Hal Jordan after Emerald Twilight. It set up years of cosmic storytelling involving Sinestro, the Guardians, and intergalactic law enforcement politics.',
+    spoilerEnding:
+      'Parallax is revealed as a fear parasite rather than Hal himself, allowing Hal to reclaim hero status and rejoin a revived Green Lantern Corps.',
+    keyCharacters: [
+      'Hal Jordan',
+      'John Stewart',
+      'Guy Gardner',
+      'Kyle Rayner',
+      'Sinestro',
+      'Parallax',
+    ],
+    glossaryTerms: ['retcon', 'legacy-character', 'reboot'],
+  },
+  {
+    id: 'green-lantern-animated-2011',
+    title: 'Green Lantern: The Animated Series',
+    year: 2011,
+    medium: 'Animated Series',
+    universe: 'Elseworlds / Standalone',
+    canonStatus: 'Elseworlds',
+    creators: ['Bruce Timm', 'Giancarlo Volpe'],
+    beginnerSummary:
+      'Hal Jordan and Kilowog patrol deep space sectors and uncover the rise of the Red Lantern Corps.',
+    deepLoreBreakdown:
+      'Although separate from the DCAU, this short-lived CG series translated Geoff Johns-era emotional spectrum concepts for newer viewers and built a serialized space-opera rhythm around Hal and Kilowog. It is often recommended as an accessible Green Lantern primer before dense comic events.',
+    spoilerEnding:
+      'The team stops the immediate Red Lantern threat, but lingering cosmic tensions hint at wider Corps conflicts.',
+    keyCharacters: [
+      'Hal Jordan',
+      'Kilowog',
+      'Razer',
+      'Aya',
+      'Atrocitus',
+    ],
+    glossaryTerms: ['elseworlds', 'legacy-character'],
+  },
+  {
+    id: 'judas-contract-1984',
+    title: 'The Judas Contract',
+    year: 1984,
+    medium: 'Comic Arc',
+    universe: 'DC Comics Continuity',
+    canonStatus: 'Source Material',
+    creators: ['Marv Wolfman', 'George Pérez'],
+    beginnerSummary:
+      'The Teen Titans are betrayed from within when Terra secretly works for Deathstroke.',
+    deepLoreBreakdown:
+      'One of the most influential Titans stories ever published, The Judas Contract crystallized team dynamics, emotional stakes, and legacy succession themes for younger-hero ensemble stories. It became the blueprint for multiple animation and TV reinterpretations of Titans trust, trauma, and mentorship arcs.',
+    spoilerEnding:
+      'Terra’s instability destroys her alliance with Deathstroke and leaves the Titans emotionally fractured, while Dick Grayson moves from Robin toward a new identity.',
+    keyCharacters: [
+      'Dick Grayson / Robin',
+      'Terra',
+      'Slade Wilson / Deathstroke',
+      'Starfire',
+      'Raven',
+      'Beast Boy',
+    ],
+    glossaryTerms: ['legacy-character', 'retcon'],
+  },
+  {
+    id: 'teen-titans-2003',
+    title: 'Teen Titans',
+    year: 2003,
+    medium: 'Animated Series',
+    universe: 'Elseworlds / Standalone',
+    canonStatus: 'Elseworlds',
+    creators: ['Glen Murakami', 'Sam Register'],
+    beginnerSummary:
+      'Robin, Starfire, Raven, Beast Boy, and Cyborg balance school-age life with high-stakes battles against Slade and other villains.',
+    deepLoreBreakdown:
+      'The series hybridized anime influences and DC continuity into an entry-level gateway for a generation of fans, adapting arcs like The Judas Contract and Trigon with lighter pacing but real character growth. It also broadened global recognition of Titans characters beyond comics readership.',
+    spoilerEnding:
+      'After major threats like Trigon and the Brotherhood of Evil are defeated, the team remains active despite unresolved mysteries such as Terra’s fate.',
+    keyCharacters: [
+      'Robin',
+      'Starfire',
+      'Raven',
+      'Beast Boy',
+      'Cyborg',
+      'Slade Wilson / Deathstroke',
+    ],
+    glossaryTerms: ['elseworlds', 'legacy-character'],
+  },
+  {
+    id: 'young-justice-2010',
+    title: 'Young Justice',
+    year: 2010,
+    medium: 'Animated Series',
+    universe: 'Elseworlds / Standalone',
+    canonStatus: 'Elseworlds',
+    creators: ['Greg Weisman', 'Brandon Vietti'],
+    beginnerSummary:
+      'A covert team of young heroes grows from sidekicks into leaders while uncovering The Light’s long-game conspiracy.',
+    deepLoreBreakdown:
+      'Known for dense continuity and time-jump storytelling, Young Justice integrates legacy heroes, political intrigue, and interplanetary threats into a mature ensemble format. It became a major influence for modern animated superhero serialization and expanded spotlight for characters like Miss Martian, Artemis, and Superboy.',
+    spoilerEnding:
+      'The team repeatedly disrupts The Light’s operations but never fully destroys the cabal, leaving an ongoing generational war across Earth and space.',
+    keyCharacters: [
+      'Dick Grayson / Robin',
+      'Kaldur\'ahm / Aqualad',
+      'Conner Kent / Superboy',
+      'M\'gann M\'orzz / Miss Martian',
+      'Artemis Crock',
+      'Wally West / Kid Flash',
+    ],
+    glossaryTerms: ['legacy-character', 'multiverse'],
+  },
+  {
+    id: 'the-dark-knight-2008',
+    title: 'The Dark Knight',
+    year: 2008,
+    medium: 'Live-Action Film',
+    universe: 'Nolanverse',
+    canonStatus: 'Hard Canon',
+    creators: ['Christopher Nolan', 'Jonathan Nolan'],
+    beginnerSummary:
+      'Batman, Gordon, and Harvey Dent try to dismantle Gotham\'s organized crime as the Joker engineers escalating moral chaos.',
+    deepLoreBreakdown:
+      'The trilogy\'s centerpiece reframed superhero cinema as crime epic, anchoring Batman in post-9/11 ethical anxiety and institutional fragility. It also delivers one of DC\'s defining on-screen Two-Face tragedies through Harvey Dent\'s corruption arc.',
+    spoilerEnding:
+      'Dent becomes Two-Face and dies in a confrontation over Gordon\'s family, while Batman takes the blame for Dent\'s crimes to preserve Gotham\'s hope.',
+    keyCharacters: [
+      'Bruce Wayne / Batman',
+      'The Joker',
+      'Harvey Dent / Two-Face',
+      'James Gordon',
+      'Rachel Dawes',
+      'Lucius Fox',
+    ],
+    glossaryTerms: ['legacy-character'],
+  },
+  {
+    id: 'the-dark-knight-rises-2012',
+    title: 'The Dark Knight Rises',
+    year: 2012,
+    medium: 'Live-Action Film',
+    universe: 'Nolanverse',
+    canonStatus: 'Hard Canon',
+    creators: ['Christopher Nolan', 'Jonathan Nolan'],
+    beginnerSummary:
+      'An older Bruce Wayne returns from retirement to stop Bane\'s siege of Gotham and confront the League of Shadows\' final reckoning.',
+    deepLoreBreakdown:
+      'The trilogy finale blends revolutionary imagery with legacy handoff themes, closing Nolan\'s grounded Batman saga through physical and symbolic rebirth. It also reinterprets comic elements tied to Knightfall and No Man\'s Land into a one-city war narrative.',
+    spoilerEnding:
+      'Bruce appears to sacrifice himself stopping a nuclear blast but survives in secret, leaving the Bat-symbol to inspire Gotham\'s future protectors.',
+    keyCharacters: [
+      'Bruce Wayne / Batman',
+      'Bane',
+      'Selina Kyle / Catwoman',
+      'Miranda Tate / Talia al Ghul',
+      'James Gordon',
+      'John Blake',
+    ],
+    glossaryTerms: ['legacy-character', 'lazarus-pit'],
+  },
+  {
+    id: 'the-penguin-2024',
+    title: 'The Penguin',
+    year: 2024,
+    medium: 'Live-Action Series',
+    universe: 'Elseworlds / Standalone',
+    canonStatus: 'Elseworlds',
+    creators: ['Lauren LeFranc'],
+    beginnerSummary:
+      'After Falcone\'s death in The Batman, Oz Cobb claws upward through Gotham\'s criminal power vacuum.',
+    deepLoreBreakdown:
+      'Set directly after Matt Reeves\'s The Batman, the series shifts focus from masked vigilantism to organized crime strategy and class politics. It deepens the Reevesverse as a crime-saga continuity where Gotham\'s institutions are as dangerous as its costumed villains.',
+    spoilerEnding:
+      'Oz consolidates power at enormous personal and moral cost, setting up Gotham\'s underworld for the next Reeves Batman chapter.',
+    keyCharacters: [
+      'Oswald Cobb / Penguin',
+      'Sofia Falcone',
+      'Victor Aguilar',
+      'Sal Maroni',
+    ],
+    glossaryTerms: ['elseworlds', 'legacy-character'],
+  },
+  {
+    id: 'supergirl-2015-series',
+    title: 'Supergirl',
+    year: 2015,
+    medium: 'Live-Action Series',
+    universe: 'Arrowverse',
+    canonStatus: 'Hard Canon',
+    creators: ['Greg Berlanti', 'Ali Adler', 'Andrew Kreisberg'],
+    beginnerSummary:
+      'Kara Danvers embraces her Kryptonian heritage on Earth-38 while balancing journalism, family secrets, and alien threats.',
+    deepLoreBreakdown:
+      'Initially separate from Arrow and The Flash by universe, Supergirl later merged into full Arrowverse crossover architecture through annual events and Crisis on Infinite Earths. The show expanded live-action Kryptonian mythology on TV, including the Phantom Zone, Fortress lore, and legacy House of El tensions.',
+    spoilerEnding:
+      'Kara helps create Earth-Prime after Crisis and publicly reveals her civilian identity, reframing heroism as both transparency and service.',
+    keyCharacters: [
+      'Kara Danvers / Supergirl',
+      'Alex Danvers',
+      'J\'onn J\'onzz / Martian Manhunter',
+      'Lena Luthor',
+      'Mon-El',
+      'Lex Luthor',
+    ],
+    glossaryTerms: ['phantom-zone', 'multiverse', 'crisis'],
+  },
+  {
+    id: 'legends-of-tomorrow-2016',
+    title: 'DC\'s Legends of Tomorrow',
+    year: 2016,
+    medium: 'Live-Action Series',
+    universe: 'Arrowverse',
+    canonStatus: 'Hard Canon',
+    creators: ['Greg Berlanti', 'Marc Guggenheim', 'Phil Klemmer'],
+    beginnerSummary:
+      'A rotating team of misfit heroes and reformed villains time-travels to protect history from reality-breaking threats.',
+    deepLoreBreakdown:
+      'Spinning out of Arrow and The Flash, Legends embraced tonal experimentation and continuity repair, often cleaning up timeline damage caused by larger crossover events. It became the Arrowverse\'s multiversal pressure-release valve, bridging comedy with major Crisis-era stakes.',
+    spoilerEnding:
+      'The Legends repeatedly save the timeline through improvisation rather than perfection, proving that flawed heroes can still anchor continuity.',
+    keyCharacters: [
+      'Sara Lance / White Canary',
+      'Ray Palmer / The Atom',
+      'Mick Rory / Heat Wave',
+      'Nate Heywood / Steel',
+      'John Constantine',
+      'Ava Sharpe',
+    ],
+    glossaryTerms: ['multiverse', 'crisis', 'retcon'],
+  },
+  {
+    id: 'watchmen-2019-series',
+    title: 'Watchmen',
+    year: 2019,
+    medium: 'Live-Action Series',
+    universe: 'Elseworlds / Standalone',
+    canonStatus: 'Elseworlds',
+    creators: ['Damon Lindelof'],
+    beginnerSummary:
+      'Set decades after the 1986 comic, masked detective Angela Abar uncovers white supremacist conspiracies tied to Doctor Manhattan and Ozymandias.',
+    deepLoreBreakdown:
+      'Rather than remaking Alan Moore\'s plot, HBO\'s Watchmen functions as a thematic sequel rooted in historical trauma, state power, and inherited identity. It recontextualizes legacy symbolism while preserving core comic outcomes such as the squid event and Manhattan\'s detachment from human institutions.',
+    spoilerEnding:
+      'Doctor Manhattan is destroyed by the Seventh Kavalry\'s technology, but his powers may pass to Angela in the closing moment, leaving her future ambiguous.',
+    keyCharacters: [
+      'Angela Abar / Sister Night',
+      'Doctor Manhattan',
+      'Adrian Veidt / Ozymandias',
+      'Laurie Blake',
+      'Looking Glass',
+    ],
+    glossaryTerms: ['legacy-character', 'elseworlds', 'retcon'],
+  },
+  {
+    id: 'infinite-crisis-2005',
+    title: 'Infinite Crisis',
+    year: 2005,
+    medium: 'Comic Arc',
+    universe: 'DC Comics Continuity',
+    canonStatus: 'Source Material',
+    creators: ['Geoff Johns', 'Phil Jimenez', 'Ivan Reis', 'George Pérez'],
+    beginnerSummary:
+      'Survivors from the original Crisis return believing modern heroes have lost their way, igniting a war over what the DC Universe should be.',
+    deepLoreBreakdown:
+      'A direct sequel to Crisis on Infinite Earths with heavy ties to Identity Crisis, Countdown, and multiple tie-ins, Infinite Crisis reintroduced multiversal architecture after years of single-Earth continuity. It reset core status quos for Superman, Batman, and Wonder Woman while launching One Year Later and 52.',
+    spoilerEnding:
+      'Superboy-Prime and Alexander Luthor\'s reality-tuning plan fails, the Multiverse re-emerges in limited form, and the Trinity step away before returning one year later.',
+    keyCharacters: [
+      'Superman',
+      'Batman',
+      'Wonder Woman',
+      'Superboy-Prime',
+      'Alexander Luthor Jr.',
+      'Power Girl',
+    ],
+    glossaryTerms: ['crisis', 'reboot', 'retcon', 'multiverse'],
+  },
 ];
 
 export const CONNECTION_EDGES: ConnectionEdge[] = [
@@ -1175,6 +1550,411 @@ export const CONNECTION_EDGES: ConnectionEdge[] = [
     whatChangedOnScreen: [
       'Integrates mainstream DC icons (Superman, Batman, Wonder Woman) into a shared superhero universe rather than Watchmen’s closed alternate 1985.',
       'Resolves the cynicism with Superman’s selfless sacrifice rather than Ozymandias’s manufactured catastrophe.',
+    ],
+  },
+  {
+    id: 'edge-hiketeia-to-wonder-woman-2017',
+    sourceId: 'wonder-woman-hiketeia-2002',
+    targetId: 'wonder-woman-2017',
+    relationType: 'TONAL_INSPIRATION',
+    fidelityScore: 3,
+    whatStayedFaithful: [
+      'Emphasizes Diana as a principled warrior who leads with empathy before force.',
+      'Frames Wonder Woman through mythic duty and moral conviction rather than pure spectacle.',
+    ],
+    whatChangedOnScreen: [
+      'Shifts from a modern Gotham ethical conflict to a World War I origin journey.',
+      'Removes Batman\'s direct role and centers Diana\'s first engagement with mankind\'s wars.',
+    ],
+  },
+  {
+    id: 'edge-bvs-2016-to-wonder-woman-2017',
+    sourceId: 'bvs-2016',
+    targetId: 'wonder-woman-2017',
+    relationType: 'CHARACTER_ORIGIN',
+    fidelityScore: 4,
+    whatStayedFaithful: [
+      'Expands the DCEU debut of Gal Gadot\'s Diana into a full standalone origin and worldview.',
+      'Maintains continuity with Bruce Wayne\'s recovered photo and Diana\'s century-spanning history.',
+    ],
+    whatChangedOnScreen: [
+      'Moves from ensemble conflict to a focused period-piece origin story.',
+      'Trades modern geopolitics for mythic WWI framing and Themysciran lore.',
+    ],
+  },
+  {
+    id: 'edge-throne-of-atlantis-to-aquaman-2018',
+    sourceId: 'aquaman-throne-of-atlantis-2012',
+    targetId: 'aquaman-2018',
+    relationType: 'LOOSE_INSPIRATION',
+    fidelityScore: 3,
+    whatStayedFaithful: [
+      'Centers Arthur vs Orm succession conflict and looming war between Atlantis and the surface.',
+      'Keeps political pressure around Atlantean factions and Arthur\'s mixed heritage.',
+    ],
+    whatChangedOnScreen: [
+      'Adds globe-trotting artifact quest beats for cinematic adventure pacing.',
+      'Compresses wider Justice League context into a mostly solo Aquaman narrative.',
+    ],
+  },
+  {
+    id: 'edge-bvs-2016-to-aquaman-2018',
+    sourceId: 'bvs-2016',
+    targetId: 'aquaman-2018',
+    relationType: 'CHARACTER_ORIGIN',
+    fidelityScore: 3,
+    whatStayedFaithful: [
+      'Uses Arthur\'s DCEU introduction file in BvS as launchpad for his standalone arc.',
+      'Maintains shared DCEU continuity with Atlantis as a hidden superpower.',
+    ],
+    whatChangedOnScreen: [
+      'Transitions from cameo setup to a full hero\'s journey centered on kingship.',
+      'Introduces Black Manta and Atlantean mythology absent from BvS proper.',
+    ],
+  },
+  {
+    id: 'edge-gl-rebirth-to-lanterns-2026',
+    sourceId: 'green-lantern-rebirth-2004',
+    targetId: 'lanterns-2026',
+    relationType: 'CHARACTER_ORIGIN',
+    fidelityScore: 4,
+    whatStayedFaithful: [
+      'Keeps Hal Jordan and John Stewart central to Earth\'s Green Lantern legacy.',
+      'Draws on modern Corps mythology and fear-based conspiratorial stakes.',
+    ],
+    whatChangedOnScreen: [
+      'Reformats cosmic war beats into a grounded terrestrial detective format.',
+      'Positions Hal as veteran mentor rather than a freshly restored hero.',
+    ],
+  },
+  {
+    id: 'edge-gl-rebirth-to-gltas-2011',
+    sourceId: 'green-lantern-rebirth-2004',
+    targetId: 'green-lantern-animated-2011',
+    relationType: 'LOOSE_INSPIRATION',
+    fidelityScore: 4,
+    whatStayedFaithful: [
+      'Adopts Johns-era emotional spectrum tone and Hal\'s role as frontline space cop.',
+      'Retains key Corps concepts including sector patrol and major ring-bearer politics.',
+    ],
+    whatChangedOnScreen: [
+      'Creates original characters like Razer and Aya for serialized TV arcs.',
+      'Condenses broad comic continuity into a tighter, family-friendly format.',
+    ],
+  },
+  {
+    id: 'edge-judas-contract-to-teen-titans-2003',
+    sourceId: 'judas-contract-1984',
+    targetId: 'teen-titans-2003',
+    relationType: 'LOOSE_INSPIRATION',
+    fidelityScore: 3,
+    whatStayedFaithful: [
+      'Preserves Terra\'s betrayal and Slade\'s manipulative role as emotional centerpiece.',
+      'Maintains core Titans lineup chemistry and trust fracture themes.',
+    ],
+    whatChangedOnScreen: [
+      'Adapts themes in age-appropriate arcs across multiple episodes instead of a direct one-to-one storyline.',
+      'Softens violence and political subtext for younger audiences.',
+    ],
+  },
+  {
+    id: 'edge-judas-contract-to-young-justice-2010',
+    sourceId: 'judas-contract-1984',
+    targetId: 'young-justice-2010',
+    relationType: 'TONAL_INSPIRATION',
+    fidelityScore: 3,
+    whatStayedFaithful: [
+      'Carries forward themes of infiltration, betrayal, and young-hero psychological strain.',
+      'Keeps Deathstroke-adjacent strategic villain pressure on developing teams.',
+    ],
+    whatChangedOnScreen: [
+      'Replaces a single betrayal event with long-form conspiratorial arcs driven by The Light.',
+      'Expands roster and political scale far beyond the original Titans context.',
+    ],
+  },
+  {
+    id: 'edge-teen-titans-2003-to-young-justice-2010',
+    sourceId: 'teen-titans-2003',
+    targetId: 'young-justice-2010',
+    relationType: 'TONAL_INSPIRATION',
+    fidelityScore: 3,
+    whatStayedFaithful: [
+      'Builds on ensemble storytelling focused on younger heroes maturing under pressure.',
+      'Maintains emotional emphasis on friendship, mentorship, and identity formation.',
+    ],
+    whatChangedOnScreen: [
+      'Moves to denser continuity with larger time jumps and geopolitical stakes.',
+      'Leans more heavily into covert operations over tower-based episodic adventures.',
+    ],
+  },
+  {
+    id: 'edge-jlu-to-young-justice-2010',
+    sourceId: 'jlu-2004',
+    targetId: 'young-justice-2010',
+    relationType: 'TONAL_INSPIRATION',
+    fidelityScore: 3,
+    whatStayedFaithful: [
+      'Adopts a broad hero ecosystem where side characters can become leads.',
+      'Keeps government oversight and trust concerns central to superhero operations.',
+    ],
+    whatChangedOnScreen: [
+      'Shifts continuity from veteran Justice League leadership to younger covert teams.',
+      'Uses season-long hidden-cabal plotting instead of rotating mission anthologies.',
+    ],
+  },
+  {
+    id: 'edge-begins-to-dark-knight-2008',
+    sourceId: 'batman-begins-2005',
+    targetId: 'the-dark-knight-2008',
+    relationType: 'TIMELINE_SEQUEL',
+    fidelityScore: 5,
+    whatStayedFaithful: [
+      'Directly continues Nolanverse continuity with Bruce, Gordon, and Gotham\'s escalating crime war.',
+      'Pays off the Joker card tease from Batman Begins.',
+    ],
+    whatChangedOnScreen: [
+      'Escalates from origin-focused vigilantism to citywide terror and ethical collapse.',
+      'Introduces Harvey Dent\'s rise and fall as the trilogy\'s moral fracture point.',
+    ],
+  },
+  {
+    id: 'edge-dark-knight-to-rises-2012',
+    sourceId: 'the-dark-knight-2008',
+    targetId: 'the-dark-knight-rises-2012',
+    relationType: 'TIMELINE_SEQUEL',
+    fidelityScore: 5,
+    whatStayedFaithful: [
+      'Continues directly from Dent Act fallout and Batman\'s self-imposed exile.',
+      'Preserves Nolanverse cast continuity and grounded political tone.',
+    ],
+    whatChangedOnScreen: [
+      'Jumps several years forward to a decayed peace before Bane\'s uprising.',
+      'Broadens from crime-thriller structure to citywide siege and legacy handoff finale.',
+    ],
+  },
+  {
+    id: 'edge-rises-to-the-batman-2022',
+    sourceId: 'the-dark-knight-rises-2012',
+    targetId: 'the-batman-2022',
+    relationType: 'TONAL_INSPIRATION',
+    fidelityScore: 2,
+    whatStayedFaithful: [
+      'Maintains grounded live-action approach to Gotham politics and institutional corruption.',
+      'Treats Batman as a symbol shaped by civic fear and hope rather than fantasy spectacle.',
+    ],
+    whatChangedOnScreen: [
+      'Returns to an early-career detective Bruce instead of a retiring veteran.',
+      'Swaps Nolan\'s broad macro-terror framing for intimate neo-noir investigation.',
+    ],
+  },
+  {
+    id: 'edge-long-halloween-to-dark-knight-2008',
+    sourceId: 'long-halloween',
+    targetId: 'the-dark-knight-2008',
+    relationType: 'TONAL_INSPIRATION',
+    fidelityScore: 3,
+    whatStayedFaithful: [
+      'Tracks Gotham\'s transition from mob dominance toward theatrical supervillain chaos.',
+      'Echoes Harvey Dent as a tragic anti-corruption figure undone by violence.',
+    ],
+    whatChangedOnScreen: [
+      'Replaces Holiday\'s whodunit structure with Joker\'s anarchic social experiment.',
+      'Condenses timeline and centers post-9/11 terror politics.',
+    ],
+  },
+  {
+    id: 'edge-the-batman-2022-to-penguin-2024',
+    sourceId: 'the-batman-2022',
+    targetId: 'the-penguin-2024',
+    relationType: 'TIMELINE_SEQUEL',
+    fidelityScore: 5,
+    whatStayedFaithful: [
+      'Directly continues Reevesverse continuity after Falcone\'s death and Gotham\'s flood.',
+      'Keeps visual tone, setting, and crime-power dynamics established in the film.',
+    ],
+    whatChangedOnScreen: [
+      'Shifts protagonist focus from Batman to Oz Cobb\'s criminal ascent.',
+      'Trades mystery-thriller detective framing for organized-crime succession drama.',
+    ],
+  },
+  {
+    id: 'edge-arrow-2012-to-legends-2016',
+    sourceId: 'arrow-2012-series',
+    targetId: 'legends-of-tomorrow-2016',
+    relationType: 'TIMELINE_SEQUEL',
+    fidelityScore: 5,
+    whatStayedFaithful: [
+      'Spins out Sara Lance, Ray Palmer, and others from established Arrow continuity.',
+      'Preserves Arrowverse crossover rules and shared character histories.',
+    ],
+    whatChangedOnScreen: [
+      'Moves from street-level vigilantism to time-travel ensemble science-fantasy.',
+      'Adopts a looser comedic tone compared to Arrow\'s early-season seriousness.',
+    ],
+  },
+  {
+    id: 'edge-flash-2014-to-legends-2016',
+    sourceId: 'the-flash-2014-series',
+    targetId: 'legends-of-tomorrow-2016',
+    relationType: 'MULTIVERSE_CROSSOVER',
+    fidelityScore: 4,
+    whatStayedFaithful: [
+      'Carries over metahuman and time-travel mechanics into Legends\' shared world.',
+      'Retains crossover character continuity through recurring team-ups and annual events.',
+    ],
+    whatChangedOnScreen: [
+      'Shifts from Central City-focused hero narrative to rotating multi-era mission format.',
+      'Broadens threats from speedster villains to timeline-level paradoxes and reality edits.',
+    ],
+  },
+  {
+    id: 'edge-supergirl-2015-to-crisis-2019',
+    sourceId: 'supergirl-2015-series',
+    targetId: 'crisis-on-infinite-earths-2019',
+    relationType: 'TIMELINE_SEQUEL',
+    fidelityScore: 5,
+    whatStayedFaithful: [
+      'Integrates Earth-38 Kara Danvers directly into the Paragon roster during Crisis.',
+      'Preserves Supergirl\'s relationships and stakes while merging universes.',
+    ],
+    whatChangedOnScreen: [
+      'Moves from largely standalone Earth-38 operations into full multiversal warfare.',
+      'Repositions Kara from solo lead to one pillar of a broader crossover ensemble.',
+    ],
+  },
+  {
+    id: 'edge-legends-2016-to-crisis-2019',
+    sourceId: 'legends-of-tomorrow-2016',
+    targetId: 'crisis-on-infinite-earths-2019',
+    relationType: 'TIMELINE_SEQUEL',
+    fidelityScore: 4,
+    whatStayedFaithful: [
+      'Carries forward Sara Lance and time-travel expertise into Crisis coordination.',
+      'Keeps Arrowverse continuity links among Waverider crew and crossover command.',
+    ],
+    whatChangedOnScreen: [
+      'Prioritizes multiverse survival over episodic timeline correction.',
+      'Compresses ensemble spotlights to service event-scale narrative momentum.',
+    ],
+  },
+  {
+    id: 'edge-watchmen-1986-to-watchmen-2019',
+    sourceId: 'watchmen-1986-comic',
+    targetId: 'watchmen-2019-series',
+    relationType: 'TIMELINE_SEQUEL',
+    fidelityScore: 4,
+    whatStayedFaithful: [
+      'Treats the comic\'s squid event and character outcomes as historical fact.',
+      'Preserves deconstructionist themes around power, institutions, and moral compromise.',
+    ],
+    whatChangedOnScreen: [
+      'Shifts focus to a new generation and U.S. racial history decades later.',
+      'Reframes the mystery around domestic extremism and inherited trauma.',
+    ],
+  },
+  {
+    id: 'edge-crisis-1985-to-infinite-crisis-2005',
+    sourceId: 'crisis-1985-comic',
+    targetId: 'infinite-crisis-2005',
+    relationType: 'TIMELINE_SEQUEL',
+    fidelityScore: 5,
+    whatStayedFaithful: [
+      'Directly follows survivors and unresolved consequences from the original Crisis event.',
+      'Reuses core multiversal mythology around Anti-Monitor-era legacy damage.',
+    ],
+    whatChangedOnScreen: [
+      'Reintroduces multiverse complexity after years of simplified continuity.',
+      'Centers ideological conflict between eras of heroism rather than pure cosmic annihilation.',
+    ],
+  },
+  {
+    id: 'edge-infinite-crisis-to-flashpoint-comic',
+    sourceId: 'infinite-crisis-2005',
+    targetId: 'flashpoint-comic',
+    relationType: 'TIMELINE_SEQUEL',
+    fidelityScore: 4,
+    whatStayedFaithful: [
+      'Both function as era-defining continuity pivots reshaping DC linewide status quos.',
+      'Continue post-Crisis obsession with timeline fragility and multiversal aftershocks.',
+    ],
+    whatChangedOnScreen: [
+      'Moves from Superman/Batman/Wonder Woman ideological reset to Barry-centered temporal catastrophe.',
+      'Transitions from weekly event architecture to a tighter single-event trigger.',
+    ],
+  },
+  {
+    id: 'edge-infinite-crisis-to-crisis-tomorrow-2024',
+    sourceId: 'infinite-crisis-2005',
+    targetId: 'crisis-tomorrow-2024',
+    relationType: 'TONAL_INSPIRATION',
+    fidelityScore: 2,
+    whatStayedFaithful: [
+      'Shares the idea that unresolved multiversal damage eventually demands another universal reset.',
+      'Keeps Crisis storytelling focused on legacy heroes inheriting impossible continuity burdens.',
+    ],
+    whatChangedOnScreen: [
+      'Uses Tomorrowverse-specific Flashpoint fallout instead of Superboy-Prime and Earth-2 survivors.',
+      'Repackages comic event density into a three-part animated finale.',
+    ],
+  },
+  {
+    id: 'edge-crisis-1985-to-supergirl-2015',
+    sourceId: 'crisis-1985-comic',
+    targetId: 'supergirl-2015-series',
+    relationType: 'TONAL_INSPIRATION',
+    fidelityScore: 2,
+    whatStayedFaithful: [
+      'Retains Supergirl\'s status as a multiversal symbol tied to Crisis mythology.',
+      'Preserves the tradition of Kryptonian legacy characters as emotional anchors in DC reboots.',
+    ],
+    whatChangedOnScreen: [
+      'Transforms cosmic war context into long-form Earth-38 character drama.',
+      'Repositions Crisis stakes as a crossover endpoint rather than her origin arc.',
+    ],
+  },
+  {
+    id: 'edge-gltas-2011-to-lanterns-2026',
+    sourceId: 'green-lantern-animated-2011',
+    targetId: 'lanterns-2026',
+    relationType: 'TONAL_INSPIRATION',
+    fidelityScore: 2,
+    whatStayedFaithful: [
+      'Maintains partnership dynamic between Hal Jordan and fellow Lantern allies.',
+      'Keeps investigation-led missions that uncover larger Corps-level conspiracies.',
+    ],
+    whatChangedOnScreen: [
+      'Moves from stylized CG space-opera action to grounded live-action detective pacing.',
+      'Centers Earth crimes as gateway to cosmic revelations instead of deep-space patrol focus.',
+    ],
+  },
+  {
+    id: 'edge-throne-of-atlantis-to-flashpoint-comic',
+    sourceId: 'aquaman-throne-of-atlantis-2012',
+    targetId: 'flashpoint-comic',
+    relationType: 'TONAL_INSPIRATION',
+    fidelityScore: 2,
+    whatStayedFaithful: [
+      'Both highlight Aquaman as a geopolitical force capable of surface-world war.',
+      'Uses Atlantis succession conflict and militarized ocean kingdoms as central tension.',
+    ],
+    whatChangedOnScreen: [
+      'Flashpoint presents an alternate-timeline war rather than core-continuity monarchy reform.',
+      'Shifts protagonist focus from Arthur\'s kingship arc to Barry\'s temporal crisis.',
+    ],
+  },
+  {
+    id: 'edge-wonder-woman-2017-to-jlu',
+    sourceId: 'wonder-woman-2017',
+    targetId: 'jlu-2004',
+    relationType: 'TONAL_INSPIRATION',
+    fidelityScore: 2,
+    whatStayedFaithful: [
+      'Positions Diana as a compassionate frontline warrior balancing diplomacy and force.',
+      'Emphasizes Wonder Woman as core Trinity leadership in team settings.',
+    ],
+    whatChangedOnScreen: [
+      'Crosses distinct continuities and mediums without direct canon linkage.',
+      'Moves from solo period origin to ensemble space-age superhero governance.',
     ],
   },
 ];

@@ -1,118 +1,44 @@
 'use client';
 
 import { useMemo, useState, useSyncExternalStore } from 'react';
+import Link from 'next/link';
 import {
   ArrowRight,
+  Award,
   Check,
   Clock,
   Compass,
+  Lock,
+  PartyPopper,
   RotateCcw,
   Sparkles,
+  Trophy,
+  X,
 } from 'lucide-react';
+import { useAppShell } from '@/components/AppShell';
 import {
   CANON_STATUS_STYLES,
   MEDIUM_BADGE_STYLES,
 } from '@/components/NodeInspector';
 import { LORE_NODES } from '@/data/dcLoreGraph';
 import { LEARNING_TRACKS, type LearningTrack } from '@/data/learningTracks';
+import {
+  BADGE_DEFINITIONS,
+  getOverallProgressSummary,
+  getProgressSnapshot,
+  getServerProgressSnapshot,
+  getStepKey,
+  resetAllTrackProgress,
+  resetSingleTrackProgress,
+  subscribeProgress,
+  toggleTrackStepProgress,
+  type BadgeId,
+} from '@/lib/progressStore';
 import type { LoreNode } from '@/types/lore';
 
 interface LearningTracksProps {
   onSelectNodeInExplorer: (nodeId: string) => void;
-}
-
-type ProgressMap = Record<string, boolean>;
-
-const STORAGE_KEY = 'dc-decoded-progress';
-const EMPTY_PROGRESS: ProgressMap = {};
-
-let cachedRawProgress: string | null = null;
-let cachedParsedProgress: ProgressMap = EMPTY_PROGRESS;
-const progressListeners = new Set<() => void>();
-
-function notifyProgressListeners() {
-  for (const listener of progressListeners) {
-    listener();
-  }
-}
-
-function getProgressSnapshot(): ProgressMap {
-  if (typeof window === 'undefined') {
-    return EMPTY_PROGRESS;
-  }
-
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === cachedRawProgress) {
-      return cachedParsedProgress;
-    }
-
-    cachedRawProgress = raw;
-    if (!raw) {
-      cachedParsedProgress = EMPTY_PROGRESS;
-      return cachedParsedProgress;
-    }
-
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      const sanitized: ProgressMap = {};
-      for (const [key, value] of Object.entries(parsed)) {
-        if (typeof value === 'boolean') {
-          sanitized[key] = value;
-        }
-      }
-      cachedParsedProgress = sanitized;
-    } else {
-      cachedParsedProgress = EMPTY_PROGRESS;
-    }
-
-    return cachedParsedProgress;
-  } catch {
-    return EMPTY_PROGRESS;
-  }
-}
-
-function getServerProgressSnapshot(): ProgressMap {
-  return EMPTY_PROGRESS;
-}
-
-function subscribeProgress(callback: () => void): () => void {
-  progressListeners.add(callback);
-
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === STORAGE_KEY) {
-      cachedRawProgress = null;
-      callback();
-    }
-  };
-
-  if (typeof window !== 'undefined') {
-    window.addEventListener('storage', handleStorage);
-  }
-
-  return () => {
-    progressListeners.delete(callback);
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('storage', handleStorage);
-    }
-  };
-}
-
-function writeProgress(next: ProgressMap) {
-  if (typeof window === 'undefined') return;
-  try {
-    const serialized = JSON.stringify(next);
-    window.localStorage.setItem(STORAGE_KEY, serialized);
-    cachedRawProgress = serialized;
-    cachedParsedProgress = next;
-    notifyProgressListeners();
-  } catch {
-    // Ignore storage quota or privacy mode errors
-  }
-}
-
-function getStepKey(trackId: string, nodeId: string): string {
-  return `${trackId}:${nodeId}`;
+  initialTrackId?: string;
 }
 
 const DIFFICULTY_STYLES: Record<LearningTrack['difficulty'], string> = {
@@ -121,17 +47,116 @@ const DIFFICULTY_STYLES: Record<LearningTrack['difficulty'], string> = {
   Intermediate: 'border-amber-500/35 bg-amber-500/15 text-amber-300',
 };
 
+function ProgressRing({
+  percent,
+  size = 52,
+  strokeWidth = 4.5,
+  isComplete = false,
+}: {
+  percent: number;
+  size?: number;
+  strokeWidth?: number;
+  isComplete?: boolean;
+}) {
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const clamped = Math.max(0, Math.min(100, percent));
+  const strokeDashoffset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <div
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+      aria-label={`${clamped}% complete`}
+    >
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        className="-rotate-90"
+      >
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={strokeWidth}
+          className="text-slate-700/60"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={strokeWidth}
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          strokeLinecap="round"
+          className={`transition-[stroke-dashoffset] duration-300 motion-reduce:transition-none ${
+            isComplete ? 'text-emerald-400' : 'text-[var(--accent-blue)]'
+          }`}
+        />
+      </svg>
+      <span className="absolute font-mono text-[11px] font-bold text-[var(--text-primary)]">
+        {clamped}%
+      </span>
+    </div>
+  );
+}
+
+function BadgeGlyph({
+  badgeId,
+  unlocked,
+}: {
+  badgeId: BadgeId;
+  unlocked: boolean;
+}) {
+  if (!unlocked) {
+    return <Lock className="h-4 w-4 text-[var(--text-muted)]" />;
+  }
+  switch (badgeId) {
+    case 'first-issue':
+      return <Sparkles className="h-4 w-4 text-sky-400" />;
+    case 'multiverse-explorer':
+      return <Compass className="h-4 w-4 text-[var(--accent-gold)]" />;
+    case 'crisis-survivor':
+      return <Trophy className="h-4 w-4 text-emerald-400" />;
+  }
+}
+
 export default function LearningTracks({
   onSelectNodeInExplorer,
+  initialTrackId,
 }: LearningTracksProps) {
-  const [selectedTrackId, setSelectedTrackId] = useState<string>(
-    () => LEARNING_TRACKS[0]?.id ?? ''
-  );
+  const { showToast } = useAppShell();
 
-  const progressMap = useSyncExternalStore(
+  const resolvedInitialTrack = useMemo(() => {
+    if (
+      initialTrackId &&
+      LEARNING_TRACKS.some((track) => track.id === initialTrackId)
+    ) {
+      return initialTrackId;
+    }
+    return LEARNING_TRACKS[0]?.id ?? '';
+  }, [initialTrackId]);
+
+  const [selectedTrackId, setSelectedTrackId] =
+    useState<string>(resolvedInitialTrack);
+  const [confirmResetMode, setConfirmResetMode] = useState<
+    null | 'track' | 'all'
+  >(null);
+
+  const progressStore = useSyncExternalStore(
     subscribeProgress,
     getProgressSnapshot,
     getServerProgressSnapshot
+  );
+
+  const overallSummary = useMemo(
+    () => getOverallProgressSummary(progressStore),
+    [progressStore]
   );
 
   const nodeMap = useMemo(
@@ -146,25 +171,22 @@ export default function LearningTracks({
     [selectedTrackId]
   );
 
-  const toggleStepCompleted = (trackId: string, nodeId: string) => {
-    const key = getStepKey(trackId, nodeId);
-    const current = getProgressSnapshot();
-    const next: ProgressMap = { ...current };
-    if (next[key]) {
-      delete next[key];
-    } else {
-      next[key] = true;
-    }
-    writeProgress(next);
-  };
+  const handleToggleStep = (trackId: string, nodeId: string) => {
+    const { newlyUnlockedBadges, completedTrackNow } = toggleTrackStepProgress(
+      trackId,
+      nodeId
+    );
 
-  const resetTrackProgress = (track: LearningTrack) => {
-    const current = getProgressSnapshot();
-    const next: ProgressMap = { ...current };
-    for (const nodeId of track.stepNodeIds) {
-      delete next[getStepKey(track.id, nodeId)];
+    for (const badgeId of newlyUnlockedBadges) {
+      const def = BADGE_DEFINITIONS.find((b) => b.id === badgeId);
+      if (def) {
+        showToast(`Badge unlocked: ${def.title}!`, 'gold');
+      }
     }
-    writeProgress(next);
+
+    if (completedTrackNow) {
+      showToast('Track completed! Way to master the timeline.', 'success');
+    }
   };
 
   if (!activeTrack) {
@@ -176,51 +198,133 @@ export default function LearningTracks({
     .filter((node): node is LoreNode => Boolean(node));
 
   const activeCompletedCount = activeTrack.stepNodeIds.filter((nodeId) =>
-    Boolean(progressMap[getStepKey(activeTrack.id, nodeId)])
+    Boolean(progressStore.completedSteps[getStepKey(activeTrack.id, nodeId)])
   ).length;
   const activeTotalCount = activeTrack.stepNodeIds.length;
   const activeProgressPercent =
     activeTotalCount > 0
       ? Math.round((activeCompletedCount / activeTotalCount) * 100)
       : 0;
+  const isTrackComplete =
+    activeTotalCount > 0 && activeCompletedCount === activeTotalCount;
+
+  const nextIncompleteTrack = LEARNING_TRACKS.find(
+    (track) =>
+      track.id !== activeTrack.id &&
+      track.stepNodeIds.some(
+        (id) => !progressStore.completedSteps[getStepKey(track.id, id)]
+      )
+  );
 
   return (
     <div className="space-y-6">
-      {/* Section Header */}
-      <section className="rounded-2xl border border-[#1E293B] bg-[#111827] p-4 sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Section Header + Overall Progress & Badges */}
+      <section className="rounded-2xl border border-[#1E293B] bg-[#111827] p-4 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-emerald-300">
               <Compass className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold tracking-tight text-slate-100">
+              <h1 className="font-display text-3xl tracking-wide text-slate-100 sm:text-4xl">
                 Beginner Reading &amp; Watch Tracks
-              </h2>
-              <p className="text-xs text-slate-400">
+              </h1>
+              <p className="text-xs text-slate-400 sm:text-sm">
                 Guided, spoiler-free sequences pairing essential DC comics with
-                their screen counterparts. Progress saves automatically.
+                their screen counterparts. Progress &amp; badges save locally.
               </p>
             </div>
           </div>
 
-          <span className="self-start rounded-full border border-[#1E293B] bg-[#090D16] px-3 py-1 text-xs font-medium text-slate-300 sm:self-auto">
-            {LEARNING_TRACKS.length} curated paths
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-[#1E293B] bg-[#090D16] px-3 py-1.5 font-mono text-xs font-semibold text-slate-200">
+              Overall: {overallSummary.completed}/{overallSummary.total} (
+              {overallSummary.percent}%)
+            </span>
+            {overallSummary.completed > 0 && (
+              <button
+                type="button"
+                onClick={() => setConfirmResetMode('all')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#090D16] px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-rose-500/50 hover:text-rose-300"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset All</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Track Selector Cards */}
+        {/* Unlockable Local Badges */}
+        <div className="mt-5 rounded-xl border border-[#1E293B] bg-[#090D16]/75 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[var(--accent-gold)] uppercase">
+              <Award className="h-3.5 w-3.5" />
+              <span>
+                Track Badges ({progressStore.unlockedBadges.length}/
+                {BADGE_DEFINITIONS.length} Unlocked)
+              </span>
+            </p>
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {BADGE_DEFINITIONS.map((badge) => {
+              const isUnlocked = progressStore.unlockedBadges.includes(
+                badge.id
+              );
+              return (
+                <div
+                  key={badge.id}
+                  className={`flex items-start gap-3 rounded-xl border p-3 transition-colors motion-reduce:transition-none ${
+                    isUnlocked
+                      ? 'border-[var(--accent-gold)]/45 bg-[var(--accent-gold)]/10'
+                      : 'border-[#1E293B] bg-[#111827]/70 opacity-75'
+                  }`}
+                >
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
+                      isUnlocked
+                        ? 'border-[var(--accent-gold)]/50 bg-[#090D16]'
+                        : 'border-[#1E293B] bg-[#090D16]'
+                    }`}
+                  >
+                    <BadgeGlyph badgeId={badge.id} unlocked={isUnlocked} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-xs font-bold text-slate-100">
+                        {badge.title}
+                      </p>
+                      {isUnlocked && (
+                        <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300 uppercase">
+                          Unlocked
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11px] leading-snug text-slate-400">
+                      {isUnlocked ? badge.description : badge.unlockHint}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Track Selector Cards with SVG Progress Rings */}
         <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
           {LEARNING_TRACKS.map((track) => {
             const isSelected = track.id === activeTrack.id;
             const completedCount = track.stepNodeIds.filter((nodeId) =>
-              Boolean(progressMap[getStepKey(track.id, nodeId)])
+              Boolean(
+                progressStore.completedSteps[getStepKey(track.id, nodeId)]
+              )
             ).length;
             const totalCount = track.stepNodeIds.length;
             const percent =
               totalCount > 0
                 ? Math.round((completedCount / totalCount) * 100)
                 : 0;
+            const complete = totalCount > 0 && completedCount === totalCount;
 
             return (
               <button
@@ -228,53 +332,51 @@ export default function LearningTracks({
                 type="button"
                 onClick={() => setSelectedTrackId(track.id)}
                 aria-pressed={isSelected}
-                className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
+                className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition-all motion-reduce:transition-none ${
                   isSelected
                     ? 'border-sky-400/70 bg-sky-500/10 shadow-lg ring-2 ring-sky-500/30'
                     : 'border-[#1E293B] bg-[#090D16] hover:border-slate-600 hover:bg-slate-900/70'
                 }`}
               >
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${DIFFICULTY_STYLES[track.difficulty]}`}
-                    >
-                      {track.difficulty}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-                      <Clock className="h-3 w-3" />
-                      {track.estimatedTime}
-                    </span>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${DIFFICULTY_STYLES[track.difficulty]}`}
+                      >
+                        {track.difficulty}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                        <Clock className="h-3 w-3" />
+                        {track.estimatedTime}
+                      </span>
+                    </div>
+
+                    <ProgressRing percent={percent} isComplete={complete} />
                   </div>
 
-                  <h3 className="mt-3 text-sm font-bold tracking-tight text-slate-100 sm:text-base">
+                  <h2 className="mt-3 text-sm font-bold tracking-tight text-slate-100 sm:text-base">
                     {track.title}
-                  </h3>
+                  </h2>
                   <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-slate-400">
                     {track.subtitle}
                   </p>
                 </div>
 
-                {/* Live Progress Bar */}
-                <div className="mt-4 border-t border-[#1E293B] pt-3">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-medium text-slate-300">
-                      {completedCount} / {totalCount} completed
+                <div className="mt-4 flex items-center justify-between border-t border-[#1E293B] pt-3 text-[11px]">
+                  <span className="font-medium text-slate-300">
+                    {completedCount} / {totalCount} completed
+                  </span>
+                  {complete ? (
+                    <span className="inline-flex items-center gap-1 font-bold text-emerald-400">
+                      <Check className="h-3.5 w-3.5" />
+                      Finished
                     </span>
-                    <span className="font-mono font-semibold text-sky-300">
-                      {percent}%
+                  ) : (
+                    <span className="font-semibold text-sky-300">
+                      {isSelected ? 'Viewing' : 'Select Track'}
                     </span>
-                  </div>
-                  <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${
-                        completedCount === totalCount && totalCount > 0
-                          ? 'bg-emerald-400'
-                          : 'bg-sky-400'
-                      }`}
-                      style={{ width: `${percent}%` }}
-                    />
-                  </div>
+                  )}
                 </div>
               </button>
             );
@@ -282,38 +384,92 @@ export default function LearningTracks({
         </div>
       </section>
 
+      {/* Reduced-Motion-Safe Celebration Banner on Track Completion */}
+      {isTrackComplete && (
+        <section
+          role="status"
+          className="rounded-2xl border border-emerald-500/45 bg-gradient-to-r from-emerald-950/60 via-[#111827] to-sky-950/40 p-5 shadow-lg"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-400/50 bg-emerald-500/20 text-emerald-300">
+                <PartyPopper className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-[11px] font-bold tracking-wider text-emerald-300 uppercase">
+                  Track Completed • 100%
+                </p>
+                <h3 className="mt-0.5 text-lg font-bold text-slate-50">
+                  You finished &ldquo;{activeTrack.title}&rdquo;!
+                </h3>
+                <p className="mt-1 text-xs text-slate-300">
+                  Crisis Survivor badge unlocked. Ready to compare adaptations
+                  side-by-side or start another timeline?
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {nextIncompleteTrack && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTrackId(nextIncompleteTrack.id)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-4 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30"
+                >
+                  <span>Next Track</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+              <Link
+                href="/matrix"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#090D16] px-4 py-2 text-xs font-semibold text-slate-200 hover:border-sky-500/50"
+              >
+                <span>Compare in Matrix</span>
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Active Track Detail & Ordered Steps */}
       <section className="rounded-2xl border border-[#1E293B] bg-[#111827] p-5 sm:p-6">
         <div className="flex flex-col gap-4 border-b border-[#1E293B] pb-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${DIFFICULTY_STYLES[activeTrack.difficulty]}`}
-              >
-                {activeTrack.difficulty}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#1E293B] bg-[#090D16] px-2.5 py-0.5 text-[11px] text-slate-300">
-                <Clock className="h-3 w-3 text-sky-400" />
-                {activeTrack.estimatedTime}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300">
-                {activeCompletedCount} / {activeTotalCount} completed (
-                {activeProgressPercent}%)
-              </span>
+          <div className="flex items-center gap-4">
+            <ProgressRing
+              percent={activeProgressPercent}
+              size={60}
+              strokeWidth={5}
+              isComplete={isTrackComplete}
+            />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${DIFFICULTY_STYLES[activeTrack.difficulty]}`}
+                >
+                  {activeTrack.difficulty}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#1E293B] bg-[#090D16] px-2.5 py-0.5 text-[11px] text-slate-300">
+                  <Clock className="h-3 w-3 text-sky-400" />
+                  {activeTrack.estimatedTime}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300">
+                  {activeCompletedCount} / {activeTotalCount} completed
+                </span>
+              </div>
+              <h3 className="mt-2 text-xl font-bold tracking-tight text-slate-50">
+                {activeTrack.title}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400 sm:text-sm">
+                {activeTrack.subtitle}
+              </p>
             </div>
-            <h3 className="mt-2.5 text-xl font-bold tracking-tight text-slate-50">
-              {activeTrack.title}
-            </h3>
-            <p className="mt-1 text-xs leading-relaxed text-slate-400 sm:text-sm">
-              {activeTrack.subtitle}
-            </p>
           </div>
 
           {activeCompletedCount > 0 && (
             <button
               type="button"
-              onClick={() => resetTrackProgress(activeTrack)}
-              className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-[#1E293B] bg-[#090D16] px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white sm:self-auto"
+              onClick={() => setConfirmResetMode('track')}
+              className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-[#1E293B] bg-[#090D16] px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-rose-500/50 hover:text-rose-300 sm:self-auto"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset track</span>
@@ -326,7 +482,7 @@ export default function LearningTracks({
           {activeSteps.map((node, index) => {
             const stepNumber = index + 1;
             const isCompleted = Boolean(
-              progressMap[getStepKey(activeTrack.id, node.id)]
+              progressStore.completedSteps[getStepKey(activeTrack.id, node.id)]
             );
             const mediumStyle = MEDIUM_BADGE_STYLES[node.medium];
             const canonStyle = CANON_STATUS_STYLES[node.canonStatus];
@@ -334,10 +490,9 @@ export default function LearningTracks({
 
             return (
               <li key={node.id} className="relative flex gap-4">
-                {/* Vertical Step Rail */}
                 <div className="flex flex-col items-center">
                   <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-bold transition-colors ${
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-bold transition-colors motion-reduce:transition-none ${
                       isCompleted
                         ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-300'
                         : 'border-sky-500/50 bg-sky-500/15 text-sky-300'
@@ -350,9 +505,8 @@ export default function LearningTracks({
                   )}
                 </div>
 
-                {/* Step Content Card */}
                 <div
-                  className={`flex-1 rounded-2xl border p-4 transition-all sm:p-5 ${
+                  className={`flex-1 rounded-2xl border p-4 transition-all motion-reduce:transition-none sm:p-5 ${
                     isCompleted
                       ? 'border-emerald-500/35 bg-emerald-950/10'
                       : 'border-[#1E293B] bg-[#090D16]/85 hover:border-slate-700'
@@ -383,16 +537,20 @@ export default function LearningTracks({
                       </div>
 
                       <h4 className="mt-2.5 text-base font-bold tracking-tight text-slate-100 sm:text-lg">
-                        {node.title}{' '}
-                        <span className="font-mono text-sm font-normal text-slate-400">
-                          ({node.year})
-                        </span>
+                        <Link
+                          href={`/node/${node.id}`}
+                          className="hover:text-sky-300"
+                        >
+                          {node.title}{' '}
+                          <span className="font-mono text-sm font-normal text-slate-400">
+                            ({node.year})
+                          </span>
+                        </Link>
                       </h4>
                     </div>
 
-                    {/* Completion Checkbox */}
                     <label
-                      className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors select-none ${
+                      className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors select-none sm:min-h-0 ${
                         isCompleted
                           ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-200'
                           : 'border-[#1E293B] bg-[#111827] text-slate-300 hover:border-slate-600'
@@ -402,7 +560,7 @@ export default function LearningTracks({
                         type="checkbox"
                         checked={isCompleted}
                         onChange={() =>
-                          toggleStepCompleted(activeTrack.id, node.id)
+                          handleToggleStep(activeTrack.id, node.id)
                         }
                         className="h-4 w-4 cursor-pointer rounded border-slate-600 bg-[#090D16] accent-emerald-400"
                       />
@@ -410,12 +568,10 @@ export default function LearningTracks({
                     </label>
                   </div>
 
-                  {/* Spoiler-Free Beginner Summary */}
                   <p className="mt-3 text-xs leading-relaxed text-slate-300 sm:text-sm">
                     {node.beginnerSummary}
                   </p>
 
-                  {/* Track Step Guidance */}
                   {guidance && (
                     <div className="mt-3.5 rounded-xl border border-sky-500/25 bg-sky-500/5 p-3">
                       <p className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-sky-300 uppercase">
@@ -428,8 +584,14 @@ export default function LearningTracks({
                     </div>
                   )}
 
-                  {/* Inspect in Explorer CTA */}
-                  <div className="mt-4 flex justify-end">
+                  <div className="mt-4 flex flex-wrap justify-end gap-2">
+                    <Link
+                      href={`/node/${node.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#111827] px-3.5 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-sky-500/50 hover:text-sky-200"
+                    >
+                      <span>Open Full Lore Page</span>
+                    </Link>
+
                     <button
                       type="button"
                       onClick={() => onSelectNodeInExplorer(node.id)}
@@ -445,6 +607,69 @@ export default function LearningTracks({
           })}
         </ol>
       </section>
+
+      {/* Reset Progress Confirmation Dialog */}
+      {confirmResetMode && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-dialog-title"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-[#1E293B] bg-[#111827] p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <h3
+                id="reset-dialog-title"
+                className="text-base font-bold text-slate-100"
+              >
+                {confirmResetMode === 'all'
+                  ? 'Reset All Learning Progress?'
+                  : `Reset "${activeTrack.title}"?`}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setConfirmResetMode(null)}
+                aria-label="Cancel reset"
+                className="rounded-lg p-1 text-slate-400 hover:text-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="mt-2 text-xs leading-relaxed text-slate-400 sm:text-sm">
+              {confirmResetMode === 'all'
+                ? 'This will clear all completed steps and locked/unlocked track badges stored in your browser. This action cannot be undone.'
+                : 'This will uncheck all completed steps for this track and recalculate your earned badges.'}
+            </p>
+
+            <div className="mt-5 flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setConfirmResetMode(null)}
+                className="rounded-xl border border-[#1E293B] bg-[#090D16] px-4 py-2 text-xs font-semibold text-slate-300 hover:border-slate-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirmResetMode === 'all') {
+                    resetAllTrackProgress();
+                    showToast('All learning track progress reset.', 'info');
+                  } else {
+                    resetSingleTrackProgress(activeTrack.id);
+                    showToast(`Reset progress for "${activeTrack.title}".`, 'info');
+                  }
+                  setConfirmResetMode(null);
+                }}
+                className="rounded-xl border border-rose-500/50 bg-rose-500/20 px-4 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/30"
+              >
+                Confirm Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

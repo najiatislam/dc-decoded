@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#090D16" />
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#2563EB" stroke-opacity="0.45" stroke-width="2" />
+  <!-- Cipher outer ring -->
+  <circle cx="29" cy="29" r="16" stroke="#2563EB" stroke-width="3.5" stroke-dasharray="18 5 10 5" />
+  <!-- Inner Kryptonian Gold lens ring -->
+  <circle cx="29" cy="29" r="9.5" stroke="#EAB308" stroke-width="3" />
+  <!-- Magnifier handle -->
+  <path d="M40.5 40.5L51 51" stroke="#EAB308" stroke-width="4.5" stroke-linecap="round" />
+  <!-- Decoded core dot -->
+  <circle cx="29" cy="29" r="3" fill="#F8FAFC" />
+</svg>

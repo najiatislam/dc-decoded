@@ -1,26 +1,35 @@
 'use client';
 
 import {
-  useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
+  type PointerEvent as ReactPointerEvent,
+  type WheelEvent as ReactWheelEvent,
 } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  BookOpen,
-  Film,
+  ChevronDown,
+  ChevronUp,
+  Eye,
   Link2,
-  Tv,
+  Maximize2,
+  Move,
+  RotateCcw,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import {
-  CANON_STATUS_STYLES,
   MEDIUM_BADGE_STYLES,
   RELATION_META,
 } from '@/components/NodeInspector';
-import type { ConnectionEdge, LoreNode, RelationType } from '@/types/lore';
+import type {
+  ConnectionEdge,
+  LoreNode,
+  MediumType,
+  RelationType,
+} from '@/types/lore';
 
 interface VisualNodeMapProps {
   nodes: LoreNode[];
@@ -29,24 +38,13 @@ interface VisualNodeMapProps {
   onSelectNode: (nodeId: string) => void;
 }
 
-interface NodeBox {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-  centerX: number;
-  centerY: number;
+interface Point {
+  x: number;
+  y: number;
 }
 
-interface EdgePathData {
-  edge: ConnectionEdge;
-  d: string;
-  midX: number;
-  midY: number;
-  isHighlighted: boolean;
-  isIncoming: boolean;
-  isOutgoing: boolean;
-}
+const SVG_WIDTH = 1040;
+const MIN_CANVAS_HEIGHT = 640;
 
 const EDGE_VISUAL_STYLES: Record<
   RelationType,
@@ -54,37 +52,64 @@ const EDGE_VISUAL_STYLES: Record<
 > = {
   DIRECT_ADAPTATION: {
     color: '#34d399',
-    markerId: 'arrow-direct',
+    markerId: 'map-arrow-direct',
     shortLabel: 'Direct Adaptation',
   },
   LOOSE_INSPIRATION: {
     color: '#fbbf24',
     dash: '6 4',
-    markerId: 'arrow-loose',
+    markerId: 'map-arrow-loose',
     shortLabel: 'Loose Inspiration',
   },
   TONAL_INSPIRATION: {
     color: '#a78bfa',
     dash: '3 4',
-    markerId: 'arrow-tonal',
+    markerId: 'map-arrow-tonal',
     shortLabel: 'Tonal Inspiration',
   },
   TIMELINE_SEQUEL: {
     color: '#22d3ee',
-    markerId: 'arrow-sequel',
+    markerId: 'map-arrow-sequel',
     shortLabel: 'Timeline Sequel',
   },
   CHARACTER_ORIGIN: {
     color: '#818cf8',
     dash: '8 3 2 3',
-    markerId: 'arrow-origin',
+    markerId: 'map-arrow-origin',
     shortLabel: 'Character Origin',
   },
   MULTIVERSE_CROSSOVER: {
     color: '#e879f9',
     dash: '5 3',
-    markerId: 'arrow-multiverse',
+    markerId: 'map-arrow-multiverse',
     shortLabel: 'Multiverse Crossover',
+  },
+};
+
+const MEDIUM_NODE_COLORS: Record<
+  MediumType,
+  { fill: string; stroke: string; label: string }
+> = {
+  'Comic Arc': { fill: '#0c4a6e', stroke: '#38bdf8', label: 'Comic Arc' },
+  'Live-Action Film': {
+    fill: '#78350f',
+    stroke: '#fbbf24',
+    label: 'Live-Action Film',
+  },
+  'Animated Film': {
+    fill: '#4c1d95',
+    stroke: '#a78bfa',
+    label: 'Animated Film',
+  },
+  'Live-Action Series': {
+    fill: '#064e3b',
+    stroke: '#34d399',
+    label: 'Live-Action Series',
+  },
+  'Animated Series': {
+    fill: '#164e63',
+    stroke: '#22d3ee',
+    label: 'Animated Series',
   },
 };
 
@@ -109,32 +134,45 @@ function cubicPoint(p0: number, p1: number, p2: number, p3: number, t = 0.5) {
   );
 }
 
+function truncateLabel(text: string, max = 22): string {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
 export default function VisualNodeMap({
   nodes,
   edges,
   selectedNodeId,
   onSelectNode,
 }: VisualNodeMapProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const nodeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const svgRef = useRef<SVGSVGElement | null>(null);
 
-  const [boxes, setBoxes] = useState<Record<string, NodeBox>>({});
-  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [draggedPositions, setDraggedPositions] = useState<
+    Record<string, Point>
+  >({});
+  const [expandedMobileIds, setExpandedMobileIds] = useState<
+    Record<string, boolean>
+  >({});
 
-  const columns = useMemo(() => {
-    const comics: LoreNode[] = [];
-    const liveAction: LoreNode[] = [];
-    const animated: LoreNode[] = [];
-
-    for (const node of nodes) {
-      const col = getColumnIndex(node);
-      if (col === 0) comics.push(node);
-      else if (col === 1) liveAction.push(node);
-      else animated.push(node);
-    }
-
-    return { comics, liveAction, animated };
-  }, [nodes]);
+  const interactionRef = useRef<
+    | {
+        mode: 'pan';
+        startClientX: number;
+        startClientY: number;
+        originPan: Point;
+      }
+    | {
+        mode: 'drag-node';
+        nodeId: string;
+        startClientX: number;
+        startClientY: number;
+        originNodePos: Point;
+        moved: boolean;
+      }
+    | null
+  >(null);
 
   const nodeMap = useMemo(
     () => new Map(nodes.map((node) => [node.id, node])),
@@ -149,240 +187,227 @@ export default function VisualNodeMap({
     [edges, nodeMap]
   );
 
-  const connectedToSelectedMap = useMemo(() => {
+  const connectionCountMap = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const edge of visibleEdges) {
+      counts.set(edge.sourceId, (counts.get(edge.sourceId) ?? 0) + 1);
+      counts.set(edge.targetId, (counts.get(edge.targetId) ?? 0) + 1);
+    }
+    return counts;
+  }, [visibleEdges]);
+
+  const { basePositions, canvasHeight } = useMemo(() => {
+    const colBuckets: [LoreNode[], LoreNode[], LoreNode[]] = [[], [], []];
+    for (const node of nodes) {
+      colBuckets[getColumnIndex(node)].push(node);
+    }
+
+    const maxRows = Math.max(
+      colBuckets[0].length,
+      colBuckets[1].length,
+      colBuckets[2].length,
+      1
+    );
+    const rowSpacing = 84;
+    const topMargin = 78;
+    const height = Math.max(MIN_CANVAS_HEIGHT, topMargin + maxRows * rowSpacing + 40);
+    const colX = [175, 520, 865];
+
+    const positions: Record<string, Point> = {};
+    colBuckets.forEach((bucket, colIdx) => {
+      const totalBucketHeight = (bucket.length - 1) * rowSpacing;
+      const startY =
+        topMargin + Math.max(0, (height - topMargin - 40 - totalBucketHeight) / 2);
+
+      bucket.forEach((node, rowIdx) => {
+        const staggerX = rowIdx % 2 === 0 ? -18 : 18;
+        positions[node.id] = {
+          x: colX[colIdx] + staggerX,
+          y: startY + rowIdx * rowSpacing,
+        };
+      });
+    });
+
+    return { basePositions: positions, canvasHeight: height };
+  }, [nodes]);
+
+  const effectivePositions = useMemo(() => {
+    const merged: Record<string, Point> = {};
+    for (const node of nodes) {
+      merged[node.id] =
+        draggedPositions[node.id] ??
+        basePositions[node.id] ?? { x: SVG_WIDTH / 2, y: 120 };
+    }
+    return merged;
+  }, [nodes, draggedPositions, basePositions]);
+
+  const focusNodeId = hoveredNodeId ?? selectedNodeId;
+
+  const connectedNeighbors = useMemo(() => {
     const map = new Map<
       string,
       Array<{ edge: ConnectionEdge; direction: 'incoming' | 'outgoing' }>
     >();
-    if (!selectedNodeId) return map;
+    if (!focusNodeId) return map;
 
     for (const edge of visibleEdges) {
-      if (edge.sourceId === selectedNodeId) {
+      if (edge.sourceId === focusNodeId) {
         const arr = map.get(edge.targetId) ?? [];
         arr.push({ edge, direction: 'outgoing' });
         map.set(edge.targetId, arr);
-      } else if (edge.targetId === selectedNodeId) {
+      } else if (edge.targetId === focusNodeId) {
         const arr = map.get(edge.sourceId) ?? [];
         arr.push({ edge, direction: 'incoming' });
         map.set(edge.sourceId, arr);
       }
     }
     return map;
-  }, [visibleEdges, selectedNodeId]);
+  }, [focusNodeId, visibleEdges]);
 
-  const measurePositions = useCallback(() => {
-    const container = containerRef.current;
-    if (!container) return;
+  const handleResetView = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setDraggedPositions({});
+  };
 
-    const containerRect = container.getBoundingClientRect();
-    const nextBoxes: Record<string, NodeBox> = {};
+  const handleZoomBy = (delta: number) => {
+    setZoom((prev) => Math.min(2.1, Math.max(0.55, Number((prev + delta).toFixed(2)))));
+  };
 
-    for (const node of nodes) {
-      const el = nodeRefs.current[node.id];
-      if (!el) continue;
-      const rect = el.getBoundingClientRect();
-      nextBoxes[node.id] = {
-        left: rect.left - containerRect.left,
-        right: rect.right - containerRect.left,
-        top: rect.top - containerRect.top,
-        bottom: rect.bottom - containerRect.top,
-        centerX: rect.left - containerRect.left + rect.width / 2,
-        centerY: rect.top - containerRect.top + rect.height / 2,
-      };
-    }
+  const handleWheel = (event: ReactWheelEvent<SVGSVGElement>) => {
+    event.preventDefault();
+    const step = event.deltaY < 0 ? 0.1 : -0.1;
+    handleZoomBy(step);
+  };
 
-    setCanvasSize({
-      width: containerRect.width,
-      height: containerRect.height,
-    });
-    setBoxes(nextBoxes);
-  }, [nodes]);
-
-  useEffect(() => {
-    const rafId = window.requestAnimationFrame(measurePositions);
-
-    const container = containerRef.current;
-    if (!container || typeof ResizeObserver === 'undefined') {
-      return () => window.cancelAnimationFrame(rafId);
-    }
-
-    const observer = new ResizeObserver(() => {
-      measurePositions();
-    });
-    observer.observe(container);
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      observer.disconnect();
+  const handleCanvasPointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
+    if (event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    interactionRef.current = {
+      mode: 'pan',
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      originPan: { ...pan },
     };
-  }, [measurePositions, selectedNodeId]);
+  };
 
-  const edgePaths = useMemo<EdgePathData[]>(() => {
-    const results: EdgePathData[] = [];
+  const handleNodePointerDown = (
+    event: ReactPointerEvent<SVGGElement>,
+    nodeId: string
+  ) => {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    svgRef.current?.setPointerCapture(event.pointerId);
+    const pos = effectivePositions[nodeId] ?? { x: 0, y: 0 };
+    interactionRef.current = {
+      mode: 'drag-node',
+      nodeId,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      originNodePos: { ...pos },
+      moved: false,
+    };
+  };
 
-    for (const edge of visibleEdges) {
-      const srcBox = boxes[edge.sourceId];
-      const tgtBox = boxes[edge.targetId];
-      const srcNode = nodeMap.get(edge.sourceId);
-      const tgtNode = nodeMap.get(edge.targetId);
-      if (!srcBox || !tgtBox || !srcNode || !tgtNode) continue;
+  const handlePointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
+    const active = interactionRef.current;
+    if (!active) return;
 
-      const srcCol = getColumnIndex(srcNode);
-      const tgtCol = getColumnIndex(tgtNode);
+    const dxScreen = event.clientX - active.startClientX;
+    const dyScreen = event.clientY - active.startClientY;
 
-      let x1: number;
-      let y1: number;
-      let x2: number;
-      let y2: number;
-      let cx1: number;
-      let cy1: number;
-      let cx2: number;
-      let cy2: number;
-
-      if (srcCol === tgtCol) {
-        // Same-column connection: route arc cleanly along the outer flank
-        const bowLeft = srcCol === 0;
-        x1 = bowLeft ? srcBox.left : srcBox.right;
-        x2 = bowLeft ? tgtBox.left : tgtBox.right;
-        y1 = srcBox.centerY;
-        y2 = tgtBox.centerY;
-        const offset = bowLeft ? -38 : 38;
-        cx1 = x1 + offset;
-        cy1 = y1;
-        cx2 = x2 + offset;
-        cy2 = y2;
-      } else if (srcCol < tgtCol) {
-        x1 = srcBox.right;
-        y1 = srcBox.centerY;
-        x2 = tgtBox.left;
-        y2 = tgtBox.centerY;
-
-        // Slight vertical arc lift for 2-column spans (Comics -> Animated)
-        const spanLift = tgtCol - srcCol === 2 ? -34 : 0;
-        const dx = (x2 - x1) * 0.48;
-        cx1 = x1 + dx;
-        cy1 = y1 + spanLift;
-        cx2 = x2 - dx;
-        cy2 = y2 + spanLift;
-      } else {
-        // Right-to-left connection (e.g., Animated -> Live-Action)
-        x1 = srcBox.left;
-        y1 = srcBox.centerY;
-        x2 = tgtBox.right;
-        y2 = tgtBox.centerY;
-
-        const spanLift = srcCol - tgtCol === 2 ? 34 : 0;
-        const dx = (x1 - x2) * 0.48;
-        cx1 = x1 - dx;
-        cy1 = y1 + spanLift;
-        cx2 = x2 + dx;
-        cy2 = y2 + spanLift;
-      }
-
-      const d = `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`;
-      const midX = cubicPoint(x1, cx1, cx2, x2, 0.5);
-      const midY = cubicPoint(y1, cy1, cy2, y2, 0.5);
-
-      const isOutgoing = selectedNodeId === edge.sourceId;
-      const isIncoming = selectedNodeId === edge.targetId;
-      const isHighlighted = isOutgoing || isIncoming;
-
-      results.push({
-        edge,
-        d,
-        midX,
-        midY,
-        isHighlighted,
-        isIncoming,
-        isOutgoing,
+    if (active.mode === 'pan') {
+      setPan({
+        x: active.originPan.x + dxScreen,
+        y: active.originPan.y + dyScreen,
       });
+      return;
     }
 
-    // Draw dimmed edges first, highlighted edges on top
-    return results.sort(
+    if (Math.hypot(dxScreen, dyScreen) > 4) {
+      active.moved = true;
+    }
+
+    const svgEl = svgRef.current;
+    const scaleFactor =
+      svgEl && svgEl.clientWidth > 0
+        ? (SVG_WIDTH / svgEl.clientWidth) / zoom
+        : 1 / zoom;
+
+    setDraggedPositions((prev) => ({
+      ...prev,
+      [active.nodeId]: {
+        x: active.originNodePos.x + dxScreen * scaleFactor,
+        y: active.originNodePos.y + dyScreen * scaleFactor,
+      },
+    }));
+  };
+
+  const handlePointerUp = (event: ReactPointerEvent<SVGSVGElement>) => {
+    const active = interactionRef.current;
+    if (!active) return;
+
+    try {
+      svgRef.current?.releasePointerCapture(event.pointerId);
+    } catch {
+      // Ignore if pointer capture wasn't active
+    }
+
+    if (active.mode === 'drag-node' && !active.moved) {
+      onSelectNode(active.nodeId);
+    }
+
+    interactionRef.current = null;
+  };
+
+  const edgeRenderList = useMemo(() => {
+    const items = visibleEdges
+      .map((edge) => {
+        const src = effectivePositions[edge.sourceId];
+        const tgt = effectivePositions[edge.targetId];
+        const srcNode = nodeMap.get(edge.sourceId);
+        const tgtNode = nodeMap.get(edge.targetId);
+        if (!src || !tgt || !srcNode || !tgtNode) return null;
+
+        const srcCol = getColumnIndex(srcNode);
+        const tgtCol = getColumnIndex(tgtNode);
+
+        let cx1: number;
+        let cy1: number;
+        let cx2: number;
+        let cy2: number;
+
+        if (srcCol === tgtCol) {
+          const offset = srcCol === 0 ? -75 : 75;
+          cx1 = src.x + offset;
+          cy1 = src.y;
+          cx2 = tgt.x + offset;
+          cy2 = tgt.y;
+        } else {
+          const dx = (tgt.x - src.x) * 0.45;
+          const lift = Math.abs(tgtCol - srcCol) === 2 ? -42 : 0;
+          cx1 = src.x + dx;
+          cy1 = src.y + lift;
+          cx2 = tgt.x - dx;
+          cy2 = tgt.y + lift;
+        }
+
+        const d = `M ${src.x} ${src.y} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${tgt.x} ${tgt.y}`;
+        const midX = cubicPoint(src.x, cx1, cx2, tgt.x, 0.5);
+        const midY = cubicPoint(src.y, cy1, cy2, tgt.y, 0.5);
+
+        const isHighlighted =
+          focusNodeId !== null &&
+          (edge.sourceId === focusNodeId || edge.targetId === focusNodeId);
+
+        return { edge, d, midX, midY, isHighlighted };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    return items.sort(
       (a, b) => Number(a.isHighlighted) - Number(b.isHighlighted)
     );
-  }, [visibleEdges, boxes, nodeMap, selectedNodeId]);
-
-  const renderNodeCard = (node: LoreNode) => {
-    const isSelected = node.id === selectedNodeId;
-    const relations = connectedToSelectedMap.get(node.id);
-    const isConnected = Boolean(relations && relations.length > 0);
-    const isDimmed = selectedNodeId !== null && !isSelected && !isConnected;
-    const mediumStyle = MEDIUM_BADGE_STYLES[node.medium];
-    const canonStyle = CANON_STATUS_STYLES[node.canonStatus];
-
-    return (
-      <button
-        key={node.id}
-        ref={(el) => {
-          nodeRefs.current[node.id] = el;
-        }}
-        type="button"
-        onClick={() => onSelectNode(node.id)}
-        aria-pressed={isSelected}
-        className={`relative z-10 w-full rounded-xl border p-3 text-left transition-all ${
-          isSelected
-            ? 'border-sky-400 bg-sky-500/15 shadow-lg ring-2 ring-sky-500/40'
-            : isConnected
-              ? 'border-cyan-400/70 bg-[#111827] shadow-md ring-1 ring-cyan-400/35 hover:border-cyan-300'
-              : `border-[#1E293B] bg-[#111827] hover:border-slate-500 ${
-                  isDimmed ? 'opacity-40 hover:opacity-95' : ''
-                }`
-        }`}
-      >
-        {/* Relationship pill when connected to selected node */}
-        {!isSelected && isConnected && relations && (
-          <div className="mb-1.5 flex flex-wrap gap-1">
-            {relations.map(({ edge, direction }) => {
-              const rel = RELATION_META[edge.relationType];
-              return (
-                <span
-                  key={edge.id}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${rel.badge}`}
-                >
-                  {direction === 'incoming' ? (
-                    <ArrowDownLeft className="h-2.5 w-2.5" />
-                  ) : (
-                    <ArrowUpRight className="h-2.5 w-2.5" />
-                  )}
-                  <span>{rel.label}</span>
-                  <span className="opacity-80">({edge.fidelityScore}/5)</span>
-                </span>
-              );
-            })}
-          </div>
-        )}
-
-        <div className="flex items-center justify-between gap-2">
-          <span
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${mediumStyle.badge}`}
-          >
-            <span className={`h-1.5 w-1.5 rounded-full ${mediumStyle.dot}`} />
-            {node.medium}
-          </span>
-          <span className="font-mono text-[11px] font-semibold text-slate-400">
-            {node.year}
-          </span>
-        </div>
-
-        <p className="mt-2 text-sm font-bold leading-snug text-slate-100">
-          {node.title}
-        </p>
-
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <span className="rounded border border-[#1E293B] bg-[#090D16] px-1.5 py-0.5 text-[10px] text-slate-300">
-            {node.universe}
-          </span>
-          <span
-            className={`rounded-full border px-1.5 py-0.5 text-[9px] font-semibold ${canonStyle}`}
-          >
-            {node.canonStatus}
-          </span>
-        </div>
-      </button>
-    );
-  };
+  }, [effectivePositions, focusNodeId, nodeMap, visibleEdges]);
 
   if (nodes.length === 0) {
     return (
@@ -395,96 +420,181 @@ export default function VisualNodeMap({
 
   return (
     <div className="space-y-4">
-      {/* Compact Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1E293B] bg-[#111827] px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-slate-300">
-          <span className="font-bold tracking-wider text-slate-400 uppercase">
-            Edge Legend:
-          </span>
+      {/* Legend & Controls Header */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#1E293B] bg-[#111827] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-slate-300">
+            <span className="font-bold tracking-wider text-slate-400 uppercase">
+              Edges:
+            </span>
+            {(
+              [
+                'DIRECT_ADAPTATION',
+                'LOOSE_INSPIRATION',
+                'TONAL_INSPIRATION',
+                'TIMELINE_SEQUEL',
+                'CHARACTER_ORIGIN',
+                'MULTIVERSE_CROSSOVER',
+              ] as RelationType[]
+            ).map((type) => {
+              const style = EDGE_VISUAL_STYLES[type];
+              return (
+                <span key={type} className="inline-flex items-center gap-1.5">
+                  <svg width="22" height="8" aria-hidden="true">
+                    <line
+                      x1="0"
+                      y1="4"
+                      x2="22"
+                      y2="4"
+                      stroke={style.color}
+                      strokeWidth="2.5"
+                      strokeDasharray={style.dash}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span>{style.shortLabel}</span>
+                </span>
+              );
+            })}
+          </div>
 
-          {(
-            [
-              'DIRECT_ADAPTATION',
-              'LOOSE_INSPIRATION',
-              'TONAL_INSPIRATION',
-              'TIMELINE_SEQUEL',
-              'CHARACTER_ORIGIN',
-              'MULTIVERSE_CROSSOVER',
-            ] as RelationType[]
-          ).map((type) => {
-            const style = EDGE_VISUAL_STYLES[type];
-            return (
-              <span key={type} className="inline-flex items-center gap-1.5">
-                <svg width="24" height="8" aria-hidden="true">
-                  <line
-                    x1="0"
-                    y1="4"
-                    x2="24"
-                    y2="4"
-                    stroke={style.color}
-                    strokeWidth="2.5"
-                    strokeDasharray={style.dash}
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <span>{style.shortLabel}</span>
-              </span>
-            );
-          })}
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+            <Link2 className="h-3.5 w-3.5 text-sky-400" />
+            <span>
+              {visibleEdges.length} visible edges • Node size = link count
+            </span>
+          </span>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
-          <Link2 className="h-3.5 w-3.5 text-sky-400" />
-          <span>{visibleEdges.length} visible edges</span>
-        </span>
+        {/* Desktop Interactive Zoom / Pan Controls */}
+        <div className="hidden flex-wrap items-center justify-between gap-2 border-t border-[#1E293B] pt-2.5 md:flex">
+          <p className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+            <Move className="h-3.5 w-3.5 text-sky-400" />
+            <span>
+              Drag background to pan • Drag any node to reposition • Hover to
+              isolate neighbors • Click to inspect
+            </span>
+          </p>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleZoomBy(-0.15)}
+              aria-label="Zoom out"
+              className="rounded-lg border border-[#1E293B] bg-[#090D16] p-1.5 text-slate-300 hover:border-sky-500/50 hover:text-white"
+            >
+              <ZoomOut className="h-3.5 w-3.5" />
+            </button>
+            <span className="min-w-12 text-center font-mono text-xs font-semibold text-slate-200">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => handleZoomBy(0.15)}
+              aria-label="Zoom in"
+              className="rounded-lg border border-[#1E293B] bg-[#090D16] p-1.5 text-slate-300 hover:border-sky-500/50 hover:text-white"
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleResetView}
+              className="ml-1 inline-flex items-center gap-1 rounded-lg border border-[#1E293B] bg-[#090D16] px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-amber-400/60"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>Reset view</span>
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Bipartite Graph Canvas */}
-      <div className="overflow-x-auto rounded-2xl border border-[#1E293B] bg-[#0B101B] p-4 sm:p-6">
-        <div
-          ref={containerRef}
-          className="relative min-w-[760px] px-4"
+      {/* Desktop Interactive Pan/Zoom/Drag SVG Canvas (>= 768px) */}
+      <div className="hidden overflow-hidden rounded-2xl border border-[#1E293B] bg-[#090D16] shadow-inner md:block">
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${SVG_WIDTH} ${canvasHeight}`}
+          onWheel={handleWheel}
+          onPointerDown={handleCanvasPointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          className="h-[640px] w-full cursor-grab touch-none select-none active:cursor-grabbing"
+          role="img"
+          aria-label="Interactive DC continuity node map"
         >
-          {/* SVG Connection Layer */}
-          <svg
-            width={canvasSize.width}
-            height={canvasSize.height}
-            className="pointer-events-none absolute inset-0 z-0 overflow-visible"
-            aria-hidden="true"
-          >
-            <defs>
-              {Object.entries(EDGE_VISUAL_STYLES).map(([key, style]) => (
-                <marker
-                  key={key}
-                  id={style.markerId}
-                  viewBox="0 0 10 10"
-                  refX="8"
-                  refY="5"
-                  markerWidth="5.5"
-                  markerHeight="5.5"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={style.color} />
-                </marker>
-              ))}
-            </defs>
+          <defs>
+            {Object.entries(EDGE_VISUAL_STYLES).map(([key, style]) => (
+              <marker
+                key={key}
+                id={style.markerId}
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="5"
+                markerHeight="5"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={style.color} />
+              </marker>
+            ))}
+          </defs>
 
-            {edgePaths.map(({ edge, d, midX, midY, isHighlighted }) => {
+          <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
+            {/* Column Headers */}
+            <g className="pointer-events-none">
+              <text
+                x="175"
+                y="34"
+                textAnchor="middle"
+                fill="#38bdf8"
+                fontSize="12"
+                fontWeight="700"
+                letterSpacing="1.6"
+              >
+                COMICS
+              </text>
+              <text
+                x="520"
+                y="34"
+                textAnchor="middle"
+                fill="#fbbf24"
+                fontSize="12"
+                fontWeight="700"
+                letterSpacing="1.6"
+              >
+                LIVE-ACTION FILMS &amp; SERIES
+              </text>
+              <text
+                x="865"
+                y="34"
+                textAnchor="middle"
+                fill="#a78bfa"
+                fontSize="12"
+                fontWeight="700"
+                letterSpacing="1.6"
+              >
+                ANIMATED FILMS &amp; SERIES
+              </text>
+            </g>
+
+            {/* Edges */}
+            {edgeRenderList.map(({ edge, d, midX, midY, isHighlighted }) => {
               const style = EDGE_VISUAL_STYLES[edge.relationType];
-              const opacity = selectedNodeId
+              const baseWidth = 1.1 + edge.fidelityScore * 0.52;
+              const strokeWidth = isHighlighted ? baseWidth + 1.1 : baseWidth;
+              const strokeOpacity = focusNodeId
                 ? isHighlighted
-                  ? 0.95
-                  : 0.1
-                : 0.42;
-              const strokeWidth = isHighlighted ? 2.6 : 1.6;
+                  ? 0.96
+                  : 0.08
+                : 0.35 + edge.fidelityScore * 0.07;
 
               return (
-                <g key={edge.id}>
+                <g key={edge.id} className="pointer-events-none">
                   <path
                     d={d}
                     fill="none"
                     stroke={style.color}
-                    strokeOpacity={opacity}
+                    strokeOpacity={strokeOpacity}
                     strokeWidth={strokeWidth}
                     strokeDasharray={style.dash}
                     strokeLinecap="round"
@@ -521,80 +631,242 @@ export default function VisualNodeMap({
                 </g>
               );
             })}
-          </svg>
 
-          {/* 3-Column HTML Node Grid */}
-          <div className="relative z-10 grid grid-cols-3 gap-12 lg:gap-16">
-            {/* Column 1: Comics */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-sky-300 uppercase">
-                  <BookOpen className="h-3.5 w-3.5" />
-                  Comics
-                </span>
-                <span className="font-mono text-[11px] font-semibold text-sky-300">
-                  {columns.comics.length}
-                </span>
-              </div>
+            {/* Nodes */}
+            {nodes.map((node) => {
+              const pos = effectivePositions[node.id] ?? { x: 0, y: 0 };
+              const count = connectionCountMap.get(node.id) ?? 0;
+              const radius = 19 + Math.min(count, 7) * 2;
+              const colors = MEDIUM_NODE_COLORS[node.medium];
 
-              <div className="space-y-3">
-                {columns.comics.length > 0 ? (
-                  columns.comics.map(renderNodeCard)
-                ) : (
-                  <div className="rounded-xl border border-dashed border-[#1E293B] p-4 text-center text-xs text-slate-500">
-                    No comics in filter
-                  </div>
-                )}
-              </div>
-            </div>
+              const isSelected = node.id === selectedNodeId;
+              const isHovered = node.id === hoveredNodeId;
+              const isNeighbor = connectedNeighbors.has(node.id);
+              const isDimmed =
+                focusNodeId !== null &&
+                node.id !== focusNodeId &&
+                !isNeighbor;
 
-            {/* Column 2: Live-Action Films & Series */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-amber-300 uppercase">
-                  <Film className="h-3.5 w-3.5" />
-                  Live-Action
-                </span>
-                <span className="font-mono text-[11px] font-semibold text-amber-300">
-                  {columns.liveAction.length}
-                </span>
-              </div>
+              return (
+                <g
+                  key={node.id}
+                  transform={`translate(${pos.x}, ${pos.y})`}
+                  onPointerEnter={() => setHoveredNodeId(node.id)}
+                  onPointerLeave={() =>
+                    setHoveredNodeId((prev) => (prev === node.id ? null : prev))
+                  }
+                  onPointerDown={(event) => handleNodePointerDown(event, node.id)}
+                  style={{ opacity: isDimmed ? 0.22 : 1 }}
+                  className="cursor-pointer transition-opacity duration-150 motion-reduce:transition-none"
+                >
+                  {(isSelected || isHovered || isNeighbor) && (
+                    <circle
+                      r={radius + 6}
+                      fill="none"
+                      stroke={
+                        isSelected
+                          ? '#eab308'
+                          : isHovered
+                            ? '#38bdf8'
+                            : '#22d3ee'
+                      }
+                      strokeWidth="2"
+                      strokeOpacity="0.85"
+                    />
+                  )}
 
-              <div className="space-y-3">
-                {columns.liveAction.length > 0 ? (
-                  columns.liveAction.map(renderNodeCard)
-                ) : (
-                  <div className="rounded-xl border border-dashed border-[#1E293B] p-4 text-center text-xs text-slate-500">
-                    No live-action works in filter
-                  </div>
-                )}
-              </div>
-            </div>
+                  <circle
+                    r={radius}
+                    fill={colors.fill}
+                    stroke={isSelected ? '#eab308' : colors.stroke}
+                    strokeWidth={isSelected ? 3 : 2}
+                  />
 
-            {/* Column 3: Animated Films & Series */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-violet-300 uppercase">
-                  <Tv className="h-3.5 w-3.5" />
-                  Animated
-                </span>
-                <span className="font-mono text-[11px] font-semibold text-violet-300">
-                  {columns.animated.length}
-                </span>
-              </div>
+                  <text
+                    y="-2"
+                    textAnchor="middle"
+                    fill="#f8fafc"
+                    fontSize="10.5"
+                    fontWeight="700"
+                    fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                  >
+                    {node.year}
+                  </text>
+                  <text
+                    y="10"
+                    textAnchor="middle"
+                    fill="#cbd5e1"
+                    fontSize="8.5"
+                    fontWeight="600"
+                  >
+                    {count} {count === 1 ? 'link' : 'links'}
+                  </text>
 
-              <div className="space-y-3">
-                {columns.animated.length > 0 ? (
-                  columns.animated.map(renderNodeCard)
-                ) : (
-                  <div className="rounded-xl border border-dashed border-[#1E293B] p-4 text-center text-xs text-slate-500">
-                    No animated works in filter
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+                  <g transform={`translate(0, ${radius + 14})`}>
+                    <rect
+                      x="-84"
+                      y="-10"
+                      width="168"
+                      height="18"
+                      rx="6"
+                      fill="#090D16"
+                      fillOpacity="0.9"
+                      stroke="#1e293b"
+                      strokeWidth="1"
+                    />
+                    <text
+                      y="2.5"
+                      textAnchor="middle"
+                      fill="#f1f5f9"
+                      fontSize="10.5"
+                      fontWeight="700"
+                    >
+                      {truncateLabel(node.title, 24)}
+                    </text>
+                  </g>
+                </g>
+              );
+            })}
+          </g>
+        </svg>
+      </div>
+
+      {/* Mobile Tap-to-Expand Fallback (< 768px) */}
+      <div className="space-y-3 md:hidden">
+        <div className="flex items-center justify-between rounded-xl border border-[#1E293B] bg-[#111827] px-3.5 py-2.5 text-xs text-slate-300">
+          <span className="inline-flex items-center gap-1.5">
+            <Maximize2 className="h-3.5 w-3.5 text-sky-400" />
+            Tap any story to expand its connections
+          </span>
         </div>
+
+        {nodes.map((node) => {
+          const isExpanded = Boolean(expandedMobileIds[node.id]);
+          const isSelected = node.id === selectedNodeId;
+          const mediumStyle = MEDIUM_BADGE_STYLES[node.medium];
+          const neighborEdges = visibleEdges
+            .filter(
+              (edge) => edge.sourceId === node.id || edge.targetId === node.id
+            )
+            .map((edge) => ({
+              edge,
+              direction:
+                edge.sourceId === node.id
+                  ? ('outgoing' as const)
+                  : ('incoming' as const),
+              otherNode: nodeMap.get(
+                edge.sourceId === node.id ? edge.targetId : edge.sourceId
+              ),
+            }))
+            .filter(
+              (
+                item
+              ): item is {
+                edge: ConnectionEdge;
+                direction: 'incoming' | 'outgoing';
+                otherNode: LoreNode;
+              } => Boolean(item.otherNode)
+            );
+
+          return (
+            <div
+              key={node.id}
+              className={`rounded-2xl border bg-[#111827] p-3.5 ${
+                isSelected ? 'border-sky-400 ring-1 ring-sky-400/40' : 'border-[#1E293B]'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  setExpandedMobileIds((prev) => ({
+                    ...prev,
+                    [node.id]: !prev[node.id],
+                  }))
+                }
+                className="flex w-full items-center justify-between gap-3 text-left"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${mediumStyle.badge}`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${mediumStyle.dot}`}
+                      />
+                      {node.medium}
+                    </span>
+                    <span className="font-mono text-[11px] text-slate-400">
+                      {node.year}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 truncate text-sm font-bold text-slate-100">
+                    {node.title}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="rounded-full bg-[#090D16] px-2 py-0.5 font-mono text-[11px] text-sky-300">
+                    {neighborEdges.length}
+                  </span>
+                  {isExpanded ? (
+                    <ChevronUp className="h-4 w-4 text-slate-400" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 text-slate-400" />
+                  )}
+                </div>
+              </button>
+
+              {isExpanded && (
+                <div className="mt-3 space-y-2.5 border-t border-[#1E293B] pt-3">
+                  <button
+                    type="button"
+                    onClick={() => onSelectNode(node.id)}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>Inspect &ldquo;{node.title}&rdquo;</span>
+                  </button>
+
+                  {neighborEdges.length === 0 ? (
+                    <p className="text-xs text-slate-500">
+                      No visible connections under current filters.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {neighborEdges.map(({ edge, direction, otherNode }) => {
+                        const rel = RELATION_META[edge.relationType];
+                        return (
+                          <button
+                            key={edge.id}
+                            type="button"
+                            onClick={() => onSelectNode(otherNode.id)}
+                            className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#1E293B] bg-[#090D16] px-3 py-2 text-left"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-semibold text-slate-200">
+                                {otherNode.title} ({otherNode.year})
+                              </p>
+                              <span
+                                className={`mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${rel.badge}`}
+                              >
+                                {direction === 'incoming' ? (
+                                  <ArrowDownLeft className="h-2.5 w-2.5" />
+                                ) : (
+                                  <ArrowUpRight className="h-2.5 w-2.5" />
+                                )}
+                                {rel.label} ({edge.fidelityScore}/5)
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
