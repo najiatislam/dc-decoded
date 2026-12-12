@@ -4,6 +4,7 @@ import {
   BookOpen,
   Compass,
   GitCompareArrows,
+  LayoutDashboard,
   Lock,
   Network,
   ShieldCheck,
@@ -11,7 +12,7 @@ import {
   Unlock,
 } from 'lucide-react';
 
-export type NavTab = 'explorer' | 'matrix' | 'tracks';
+export type NavTab = 'hub' | 'explorer' | 'matrix' | 'tracks';
 
 interface NavbarProps {
   activeTab: NavTab;
@@ -23,7 +24,8 @@ interface NavbarProps {
 }
 
 const NAV_TABS: { id: NavTab; label: string; icon: typeof Network }[] = [
-  { id: 'explorer', label: 'Explorer', icon: Network },
+  { id: 'hub', label: 'Guides Hub', icon: LayoutDashboard },
+  { id: 'explorer', label: 'Full Explorer', icon: Network },
   { id: 'matrix', label: 'Comic vs. Screen Matrix', icon: GitCompareArrows },
   { id: 'tracks', label: 'Beginner Tracks', icon: Compass },
 ];

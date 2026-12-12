@@ -2,8 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   Filter,
   LayoutGrid,
   Link2,
@@ -14,14 +12,12 @@ import {
   X,
 } from 'lucide-react';
 import ComparisonMatrix from '@/components/ComparisonMatrix';
+import EditorialHub from '@/components/EditorialHub';
 import GlossaryDrawer from '@/components/GlossaryDrawer';
 import LearningTracks from '@/components/LearningTracks';
+import LoreCard, { getNodeFidelityBadge } from '@/components/LoreCard';
 import Navbar, { type NavTab } from '@/components/Navbar';
-import NodeInspector, {
-  CANON_STATUS_STYLES,
-  MEDIUM_BADGE_STYLES,
-  RELATION_META,
-} from '@/components/NodeInspector';
+import NodeInspector, { MEDIUM_BADGE_STYLES } from '@/components/NodeInspector';
 import VisualNodeMap from '@/components/VisualNodeMap';
 import { CONNECTION_EDGES, LORE_NODES } from '@/data/dcLoreGraph';
 import { GLOSSARY_TERMS } from '@/data/glossary';
@@ -68,7 +64,7 @@ interface ConnectedNodeRelation {
 }
 
 export default function HomePage() {
-  const [activeTab, setActiveTab] = useState<NavTab>('explorer');
+  const [activeTab, setActiveTab] = useState<NavTab>('hub');
   const [explorerView, setExplorerView] = useState<ExplorerViewMode>('grid');
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
   const [spoilerShield, setSpoilerShield] = useState(true);
@@ -86,9 +82,14 @@ export default function HomePage() {
   >('All');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
+  const nodeMap = useMemo(
+    () => new Map(LORE_NODES.map((node) => [node.id, node])),
+    []
+  );
+
   const selectedNode = useMemo(
-    () => LORE_NODES.find((node) => node.id === selectedNodeId) ?? null,
-    [selectedNodeId]
+    () => (selectedNodeId ? nodeMap.get(selectedNodeId) ?? null : null),
+    [nodeMap, selectedNodeId]
   );
 
   const connectionCountMap = useMemo(() => {
@@ -183,6 +184,15 @@ export default function HomePage() {
     setActiveTab('explorer');
   };
 
+  const handleQuickSearchToExplorer = (query: string) => {
+    setSearchQuery(query);
+    setScopeFilter('all');
+    setSelectedMedium('All');
+    setSelectedUniverse('All');
+    setSelectedNodeId(null);
+    setActiveTab('explorer');
+  };
+
   return (
     <div className="min-h-screen bg-[#090D16] text-slate-100">
       <Navbar
@@ -195,6 +205,45 @@ export default function HomePage() {
       />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+        {/* Guides Hub (Default Landing View) */}
+        {activeTab === 'hub' && (
+          <>
+            <EditorialHub
+              selectedNodeId={selectedNodeId}
+              onSelectNode={handleSelectNode}
+              onQuickSearchToExplorer={handleQuickSearchToExplorer}
+              onOpenTracks={() => setActiveTab('tracks')}
+            />
+
+            {selectedNode && (
+              <div
+                className="fixed inset-0 z-40 flex justify-end bg-black/75 backdrop-blur-xs"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Lore details for ${selectedNode.title}`}
+              >
+                <button
+                  type="button"
+                  aria-label="Close lore inspector drawer"
+                  onClick={() => setSelectedNodeId(null)}
+                  className="fixed inset-0 cursor-default"
+                />
+                <div className="relative z-10 h-full w-full max-w-xl overflow-y-auto border-l border-[#1E293B] bg-[#090D16] p-4 shadow-2xl sm:p-5">
+                  <NodeInspector
+                    node={selectedNode}
+                    allNodes={LORE_NODES}
+                    edges={CONNECTION_EDGES}
+                    spoilerShield={spoilerShield}
+                    onSelectNode={handleJumpToNode}
+                    onOpenGlossaryTerm={(termId) => handleOpenGlossary(termId)}
+                    onClose={() => setSelectedNodeId(null)}
+                  />
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
         {activeTab === 'explorer' && (
           <div className="space-y-6">
             {/* Search & Filter Controls */}
@@ -447,113 +496,21 @@ export default function HomePage() {
                       const isDimmed =
                         selectedNode !== null && !isSelected && !isConnected;
 
-                      const mediumStyle = MEDIUM_BADGE_STYLES[node.medium];
-                      const canonStyle = CANON_STATUS_STYLES[node.canonStatus];
-                      const totalConnections =
-                        connectionCountMap.get(node.id) ?? 0;
-
                       return (
-                        <button
+                        <LoreCard
                           key={node.id}
-                          type="button"
-                          onClick={() => handleSelectNode(node.id)}
-                          aria-pressed={isSelected}
-                          className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
-                            isSelected
-                              ? 'border-sky-400 bg-sky-500/10 shadow-lg ring-2 ring-sky-500/35'
-                              : isConnected
-                                ? 'border-cyan-400/60 bg-[#111827] shadow-md ring-1 ring-cyan-400/30 hover:border-cyan-300'
-                                : `border-[#1E293B] bg-[#111827] hover:border-slate-600 hover:bg-slate-900/90 ${
-                                    isDimmed ? 'opacity-55 hover:opacity-100' : ''
-                                  }`
-                          }`}
-                        >
-                          <div>
-                            {/* Selected or Connected Relationship Banner */}
-                            {isSelected && (
-                              <div className="mb-2.5 flex items-center justify-between rounded-lg border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-200">
-                                <span>Currently Inspecting</span>
-                                <span>Click to close</span>
-                              </div>
-                            )}
-
-                            {!isSelected && isConnected && relations && (
-                              <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-                                {relations.map(({ edge, direction }) => {
-                                  const rel = RELATION_META[edge.relationType];
-                                  return (
-                                    <span
-                                      key={edge.id}
-                                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${rel.badge}`}
-                                    >
-                                      {direction === 'incoming' ? (
-                                        <ArrowDownLeft className="h-3 w-3" />
-                                      ) : (
-                                        <ArrowUpRight className="h-3 w-3" />
-                                      )}
-                                      <span>{rel.label}</span>
-                                      <span className="opacity-75">
-                                        ({edge.fidelityScore}/5)
-                                      </span>
-                                    </span>
-                                  );
-                                })}
-                              </div>
-                            )}
-
-                            {/* Top Badges */}
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span
-                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${mediumStyle.badge}`}
-                              >
-                                <span
-                                  className={`h-1.5 w-1.5 rounded-full ${mediumStyle.dot}`}
-                                />
-                                {node.medium}
-                              </span>
-
-                              <span className="font-mono text-xs font-semibold text-slate-400">
-                                {node.year}
-                              </span>
-                            </div>
-
-                            {/* Title */}
-                            <h2 className="mt-3 text-base font-bold tracking-tight text-slate-100 group-hover:text-sky-300">
-                              {node.title}
-                            </h2>
-
-                            {/* Universe + Canon Status */}
-                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                              <span className="rounded-md border border-[#1E293B] bg-[#090D16] px-2 py-0.5 text-[11px] font-medium text-slate-300">
-                                {node.universe}
-                              </span>
-                              <span
-                                className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${canonStyle}`}
-                              >
-                                {node.canonStatus}
-                              </span>
-                            </div>
-
-                            {/* Beginner Summary */}
-                            <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-slate-400">
-                              {node.beginnerSummary}
-                            </p>
-                          </div>
-
-                          {/* Card Footer */}
-                          <div className="mt-4 flex items-center justify-between border-t border-[#1E293B] pt-3 text-[11px] text-slate-400">
-                            <span className="truncate pr-2">
-                              {node.creators[0]}
-                              {node.creators.length > 1
-                                ? ` +${node.creators.length - 1}`
-                                : ''}
-                            </span>
-                            <span className="inline-flex shrink-0 items-center gap-1 font-medium text-slate-300">
-                              <Link2 className="h-3 w-3 text-sky-400" />
-                              {totalConnections} links
-                            </span>
-                          </div>
-                        </button>
+                          node={node}
+                          isSelected={isSelected}
+                          isDimmed={isDimmed}
+                          connectionCount={connectionCountMap.get(node.id) ?? 0}
+                          fidelityBadge={getNodeFidelityBadge(
+                            node,
+                            CONNECTION_EDGES,
+                            nodeMap
+                          )}
+                          connectedRelations={relations}
+                          onSelect={handleSelectNode}
+                        />
                       );
                     })}
                   </div>
