@@ -51,35 +51,35 @@ const EDGE_VISUAL_STYLES: Record<
   { color: string; dash?: string; markerId: string; shortLabel: string }
 > = {
   DIRECT_ADAPTATION: {
-    color: '#34d399',
+    color: 'var(--map-link-direct)',
     markerId: 'map-arrow-direct',
     shortLabel: 'Direct Adaptation',
   },
   LOOSE_INSPIRATION: {
-    color: '#fbbf24',
+    color: 'var(--map-link-neutral)',
     dash: '6 4',
     markerId: 'map-arrow-loose',
     shortLabel: 'Loose Inspiration',
   },
   TONAL_INSPIRATION: {
-    color: '#a78bfa',
+    color: 'var(--map-link-tonal)',
     dash: '3 4',
     markerId: 'map-arrow-tonal',
     shortLabel: 'Tonal Inspiration',
   },
   TIMELINE_SEQUEL: {
-    color: '#22d3ee',
+    color: 'var(--map-link-sequel)',
     markerId: 'map-arrow-sequel',
     shortLabel: 'Timeline Sequel',
   },
   CHARACTER_ORIGIN: {
-    color: '#818cf8',
+    color: 'var(--map-link-origin)',
     dash: '8 3 2 3',
     markerId: 'map-arrow-origin',
     shortLabel: 'Character Origin',
   },
   MULTIVERSE_CROSSOVER: {
-    color: '#e879f9',
+    color: 'var(--map-link-multiverse)',
     dash: '5 3',
     markerId: 'map-arrow-multiverse',
     shortLabel: 'Multiverse Crossover',
@@ -90,25 +90,25 @@ const MEDIUM_NODE_COLORS: Record<
   MediumType,
   { fill: string; stroke: string; label: string }
 > = {
-  'Comic Arc': { fill: '#0c4a6e', stroke: '#38bdf8', label: 'Comic Arc' },
+  'Comic Arc': { fill: 'var(--world-art-ink)', stroke: 'var(--medium-comic)', label: 'Comic Arc' },
   'Live-Action Film': {
-    fill: '#78350f',
-    stroke: '#fbbf24',
+    fill: 'var(--world-art-ink)',
+    stroke: 'var(--medium-film)',
     label: 'Live-Action Film',
   },
   'Animated Film': {
-    fill: '#4c1d95',
-    stroke: '#a78bfa',
+    fill: 'var(--world-art-ink)',
+    stroke: 'var(--medium-animation)',
     label: 'Animated Film',
   },
   'Live-Action Series': {
-    fill: '#064e3b',
-    stroke: '#34d399',
+    fill: 'var(--world-art-ink)',
+    stroke: 'var(--medium-tv)',
     label: 'Live-Action Series',
   },
   'Animated Series': {
-    fill: '#164e63',
-    stroke: '#22d3ee',
+    fill: 'var(--world-art-ink)',
+    stroke: 'var(--medium-animation)',
     label: 'Animated Series',
   },
 };
@@ -411,7 +411,7 @@ export default function VisualNodeMap({
 
   if (nodes.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#1E293B] bg-[#111827]/60 p-10 text-center text-sm text-slate-400">
+      <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center text-sm text-slate-400">
         No lore nodes match the current filters to render on the Visual Node
         Map.
       </div>
@@ -421,7 +421,7 @@ export default function VisualNodeMap({
   return (
     <div className="space-y-4">
       {/* Legend & Controls Header */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#1E293B] bg-[#111827] px-4 py-3">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-slate-300">
             <span className="font-bold tracking-wider text-slate-400 uppercase">
@@ -467,7 +467,7 @@ export default function VisualNodeMap({
         </div>
 
         {/* Desktop Interactive Zoom / Pan Controls */}
-        <div className="hidden flex-wrap items-center justify-between gap-2 border-t border-[#1E293B] pt-2.5 md:flex">
+        <div className="hidden flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5 md:flex">
           <p className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
             <Move className="h-3.5 w-3.5 text-sky-400" />
             <span>
@@ -481,25 +481,25 @@ export default function VisualNodeMap({
               type="button"
               onClick={() => handleZoomBy(-0.15)}
               aria-label="Zoom out"
-              className="rounded-lg border border-[#1E293B] bg-[#090D16] p-1.5 text-slate-300 hover:border-sky-500/50 hover:text-white"
+              className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-1.5 text-slate-300 hover:border-sky-500/50 hover:text-[var(--text-primary)]"
             >
               <ZoomOut className="h-3.5 w-3.5" />
             </button>
-            <span className="min-w-12 text-center font-mono text-xs font-semibold text-slate-200">
+            <span className="min-w-12 text-center font-numeric text-xs font-semibold text-slate-200">
               {Math.round(zoom * 100)}%
             </span>
             <button
               type="button"
               onClick={() => handleZoomBy(0.15)}
               aria-label="Zoom in"
-              className="rounded-lg border border-[#1E293B] bg-[#090D16] p-1.5 text-slate-300 hover:border-sky-500/50 hover:text-white"
+              className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-1.5 text-slate-300 hover:border-sky-500/50 hover:text-[var(--text-primary)]"
             >
               <ZoomIn className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={handleResetView}
-              className="ml-1 inline-flex items-center gap-1 rounded-lg border border-[#1E293B] bg-[#090D16] px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-amber-400/60"
+              className="ml-1 inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-[var(--border-hover)]"
             >
               <RotateCcw className="h-3 w-3" />
               <span>Reset view</span>
@@ -509,7 +509,7 @@ export default function VisualNodeMap({
       </div>
 
       {/* Desktop Interactive Pan/Zoom/Drag SVG Canvas (>= 768px) */}
-      <div className="hidden overflow-hidden rounded-2xl border border-[#1E293B] bg-[#090D16] shadow-inner md:block">
+      <div className="hidden overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] shadow-inner md:block">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${SVG_WIDTH} ${canvasHeight}`}
@@ -546,7 +546,7 @@ export default function VisualNodeMap({
                 x="175"
                 y="34"
                 textAnchor="middle"
-                fill="#38bdf8"
+                fill="var(--map-link-origin)"
                 fontSize="12"
                 fontWeight="700"
                 letterSpacing="1.6"
@@ -557,7 +557,7 @@ export default function VisualNodeMap({
                 x="520"
                 y="34"
                 textAnchor="middle"
-                fill="#fbbf24"
+                fill="var(--map-link-neutral)"
                 fontSize="12"
                 fontWeight="700"
                 letterSpacing="1.6"
@@ -568,7 +568,7 @@ export default function VisualNodeMap({
                 x="865"
                 y="34"
                 textAnchor="middle"
-                fill="#a78bfa"
+                fill="var(--map-link-tonal)"
                 fontSize="12"
                 fontWeight="700"
                 letterSpacing="1.6"
@@ -611,7 +611,7 @@ export default function VisualNodeMap({
                         width="36"
                         height="20"
                         rx="9"
-                        fill="#090D16"
+                        fill="var(--surface-subtle)"
                         stroke={style.color}
                         strokeWidth="1.4"
                       />
@@ -665,10 +665,10 @@ export default function VisualNodeMap({
                       fill="none"
                       stroke={
                         isSelected
-                          ? '#eab308'
+                          ? 'var(--accent-gold)'
                           : isHovered
-                            ? '#38bdf8'
-                            : '#22d3ee'
+                            ? 'var(--medium-comic)'
+                            : 'var(--medium-tv)'
                       }
                       strokeWidth="2"
                       strokeOpacity="0.85"
@@ -678,14 +678,14 @@ export default function VisualNodeMap({
                   <circle
                     r={radius}
                     fill={colors.fill}
-                    stroke={isSelected ? '#eab308' : colors.stroke}
+                    stroke={isSelected ? 'var(--accent-gold)' : colors.stroke}
                     strokeWidth={isSelected ? 3 : 2}
                   />
 
                   <text
                     y="-2"
                     textAnchor="middle"
-                    fill="#f8fafc"
+                    fill="var(--map-node-text)"
                     fontSize="10.5"
                     fontWeight="700"
                     fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
@@ -695,7 +695,7 @@ export default function VisualNodeMap({
                   <text
                     y="10"
                     textAnchor="middle"
-                    fill="#cbd5e1"
+                    fill="var(--map-node-muted)"
                     fontSize="8.5"
                     fontWeight="600"
                   >
@@ -709,15 +709,15 @@ export default function VisualNodeMap({
                       width="168"
                       height="18"
                       rx="6"
-                      fill="#090D16"
+                      fill="var(--surface-subtle)"
                       fillOpacity="0.9"
-                      stroke="#1e293b"
+                      stroke="var(--border)"
                       strokeWidth="1"
                     />
                     <text
                       y="2.5"
                       textAnchor="middle"
-                      fill="#f1f5f9"
+                      fill="var(--text-primary)"
                       fontSize="10.5"
                       fontWeight="700"
                     >
@@ -733,7 +733,7 @@ export default function VisualNodeMap({
 
       {/* Mobile Tap-to-Expand Fallback (< 768px) */}
       <div className="space-y-3 md:hidden">
-        <div className="flex items-center justify-between rounded-xl border border-[#1E293B] bg-[#111827] px-3.5 py-2.5 text-xs text-slate-300">
+        <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-slate-300">
           <span className="inline-flex items-center gap-1.5">
             <Maximize2 className="h-3.5 w-3.5 text-sky-400" />
             Tap any story to expand its connections
@@ -771,8 +771,8 @@ export default function VisualNodeMap({
           return (
             <div
               key={node.id}
-              className={`rounded-2xl border bg-[#111827] p-3.5 ${
-                isSelected ? 'border-sky-400 ring-1 ring-sky-400/40' : 'border-[#1E293B]'
+              className={`rounded-2xl border bg-[var(--surface)] p-3.5 ${
+                isSelected ? 'border-sky-400 ring-1 ring-sky-400/40' : 'border-[var(--border)]'
               }`}
             >
               <button
@@ -795,7 +795,7 @@ export default function VisualNodeMap({
                       />
                       {node.medium}
                     </span>
-                    <span className="font-mono text-[11px] text-slate-400">
+                    <span className="font-numeric text-[11px] text-slate-400">
                       {node.year}
                     </span>
                   </div>
@@ -805,7 +805,7 @@ export default function VisualNodeMap({
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="rounded-full bg-[#090D16] px-2 py-0.5 font-mono text-[11px] text-sky-300">
+                  <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 font-numeric text-[11px] text-sky-300">
                     {neighborEdges.length}
                   </span>
                   {isExpanded ? (
@@ -817,7 +817,7 @@ export default function VisualNodeMap({
               </button>
 
               {isExpanded && (
-                <div className="mt-3 space-y-2.5 border-t border-[#1E293B] pt-3">
+                <div className="mt-3 space-y-2.5 border-t border-[var(--border)] pt-3">
                   <button
                     type="button"
                     onClick={() => onSelectNode(node.id)}
@@ -840,7 +840,7 @@ export default function VisualNodeMap({
                             key={edge.id}
                             type="button"
                             onClick={() => onSelectNode(otherNode.id)}
-                            className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#1E293B] bg-[#090D16] px-3 py-2 text-left"
+                            className="flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-left"
                           >
                             <div className="min-w-0">
                               <p className="truncate text-xs font-semibold text-slate-200">

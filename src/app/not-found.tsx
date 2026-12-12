@@ -10,7 +10,7 @@ export default function NotFound() {
           <BrandLogo showTagline={false} />
         </div>
 
-        <p className="mt-6 font-mono text-xs font-bold tracking-[0.2em] text-[var(--accent-gold)] uppercase">
+        <p className="mt-6 text-xs font-bold tracking-[0.2em] text-[var(--text-muted)] uppercase">
           Earth-404 • Continuity Gap
         </p>
 
@@ -20,17 +20,17 @@ export default function NotFound() {
 
         <p className="mt-3 text-sm leading-relaxed text-[var(--text-muted)]">
           This timeline branch doesn’t exist in the DC Decoded continuity
-          graph. Head back to the Guides Hub to browse curated universes, comic
+          graph. Head back Home to browse curated universes, comic
           eras, and character spotlights.
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--accent-blue)]/50 bg-[var(--accent-blue)] px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--accent-gold-fill)] bg-[var(--accent-gold-fill)] px-5 py-2.5 text-sm font-semibold text-[var(--bg)] transition-opacity hover:opacity-90"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Back to Guides Hub</span>
+            <span>Back Home</span>
           </Link>
 
           <Link

@@ -2,15 +2,15 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import {
   Award,
   BookOpen,
-  BookText,
   Compass,
   GitCompareArrows,
-  HelpCircle,
   LayoutDashboard,
   Lock,
+  Monitor,
   Moon,
   Network,
   Search,
@@ -21,11 +21,14 @@ import {
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 
-export type ThemeMode = 'dark' | 'light';
+export type ThemeMode = 'system' | 'dark' | 'light';
 
 interface NavbarProps {
   spoilerShield: boolean;
   onToggleSpoilerShield: () => void;
+  showShieldIntro: boolean;
+  onSetSpoilerShield: (next: boolean) => void;
+  onDismissShieldIntro: () => void;
   onOpenGlossaryDrawer: () => void;
   onOpenCommandSearch: () => void;
   theme: ThemeMode;
@@ -44,16 +47,16 @@ const NAV_ROUTES: {
   mobileLabel: string;
   icon: typeof Network;
 }[] = [
-  { href: '/', label: 'Guides Hub', mobileLabel: 'Guides', icon: LayoutDashboard },
-  { href: '/explore', label: 'Full Explorer', mobileLabel: 'Explore', icon: Network },
+  { href: '/', label: 'Home', mobileLabel: 'Home', icon: LayoutDashboard },
+  { href: '/explore', label: 'Explorer', mobileLabel: 'Explore', icon: Network },
   {
     href: '/matrix',
     label: 'Comic vs. Screen',
     mobileLabel: 'Matrix',
     icon: GitCompareArrows,
   },
-  { href: '/tracks', label: 'Beginner Tracks', mobileLabel: 'Tracks', icon: Compass },
-  { href: '/glossary', label: 'Glossary', mobileLabel: 'Glossary', icon: BookText },
+  { href: '/tracks', label: 'Tracks', mobileLabel: 'Tracks', icon: Compass },
+  { href: '/glossary', label: 'Glossary', mobileLabel: 'Glossary', icon: BookOpen },
 ];
 
 function isRouteActive(pathname: string, href: string): boolean {
@@ -64,6 +67,9 @@ function isRouteActive(pathname: string, href: string): boolean {
 export default function Navbar({
   spoilerShield,
   onToggleSpoilerShield,
+  showShieldIntro,
+  onSetSpoilerShield,
+  onDismissShieldIntro,
   onOpenGlossaryDrawer,
   onOpenCommandSearch,
   theme,
@@ -72,95 +78,59 @@ export default function Navbar({
   progressSummary,
 }: NavbarProps) {
   const pathname = usePathname() ?? '/';
+  const spoilerControlRef = useRef<HTMLDivElement | null>(null);
+  const nextTheme =
+    theme === 'system' ? 'dark' : theme === 'dark' ? 'light' : 'system';
+  const ThemeIcon =
+    theme === 'system' ? Monitor : theme === 'dark' ? Moon : Sun;
+
+  useEffect(() => {
+    if (!showShieldIntro) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !spoilerControlRef.current?.contains(event.target)
+      ) {
+        onDismissShieldIntro();
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onDismissShieldIntro();
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showShieldIntro, onDismissShieldIntro]);
 
   return (
     <>
-      {/* Accessible Skip Link */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:border focus:border-[var(--accent-gold)] focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-[var(--text-primary)] focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-xl focus:border focus:border-[var(--accent-gold)] focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[var(--text-primary)] focus:shadow-lg"
       >
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-          {/* Brand Logo + Mobile Utility Actions */}
-          <div className="flex items-center justify-between gap-3">
-            <Link
-              href="/"
-              aria-label="DC Decoded home — Guides Hub"
-              className="rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)]"
-            >
-              <BrandLogo />
-            </Link>
+      <header className="world-header sticky top-0 z-50 h-[var(--header-height)] border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-1 px-1 sm:gap-4 sm:px-6 max-[420px]:gap-0 max-[420px]:px-0.5">
+          <Link
+            href="/"
+            aria-label="DC Decoded home"
+            className="min-w-0 shrink-0 rounded-xl text-left focus:outline-none"
+          >
+            <BrandLogo navbar showTagline />
+          </Link>
 
-            {/* Mobile Utility Controls */}
-            <div className="flex items-center gap-1.5 lg:hidden">
-              <button
-                type="button"
-                onClick={onOpenCommandSearch}
-                aria-label="Open quick search (Ctrl+K)"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--accent-blue)]"
-              >
-                <Search className="h-4 w-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={onToggleTheme}
-                aria-label={
-                  theme === 'dark'
-                    ? 'Switch to Paper Comic light theme'
-                    : 'Switch to Dark theme'
-                }
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--accent-gold)]"
-              >
-                {theme === 'dark' ? (
-                  <Sun className="h-4 w-4 text-[var(--accent-gold)]" />
-                ) : (
-                  <Moon className="h-4 w-4 text-[var(--accent-blue)]" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={onToggleSpoilerShield}
-                aria-pressed={spoilerShield}
-                aria-label={
-                  spoilerShield
-                    ? 'Spoiler Shield ON — endings are hidden'
-                    : 'Spoiler Shield OFF — endings are visible'
-                }
-                className={`inline-flex min-h-[44px] items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition-colors ${
-                  spoilerShield
-                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
-                    : 'border-amber-500/40 bg-amber-500/15 text-amber-400'
-                }`}
-              >
-                {spoilerShield ? (
-                  <Lock className="h-3.5 w-3.5" />
-                ) : (
-                  <Unlock className="h-3.5 w-3.5" />
-                )}
-                <span>{spoilerShield ? 'ON' : 'OFF'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenGlossaryDrawer}
-                aria-label="Open quick Glossary drawer"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)]"
-              >
-                <BookOpen className="h-4 w-4 text-[var(--accent-blue)]" />
-              </button>
-            </div>
-          </div>
-
-          {/* Desktop / Tablet Primary Route Links */}
           <nav
             aria-label="Primary views"
-            className="hidden items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 md:flex"
+            className="hidden min-w-0 flex-1 items-center justify-center gap-1 nav:flex"
           >
             {NAV_ROUTES.map((route) => {
               const Icon = route.icon;
@@ -170,9 +140,9 @@ export default function Navbar({
                   key={route.href}
                   href={route.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all xl:px-3 xl:text-sm ${
+                  className={`relative inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[var(--accent-blue)]/15 text-[var(--accent-blue)] ring-1 ring-[var(--accent-blue)]/40'
+                      ? 'text-[var(--accent-gold)]'
                       : 'text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -181,7 +151,7 @@ export default function Navbar({
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-3 -bottom-1 h-0.5 rounded-full bg-[var(--accent-gold)]"
+                      className="absolute inset-x-3 -bottom-1 h-0.5 rounded-full bg-[var(--accent-gold)] shadow-[0_0_10px_rgb(251_191_36/70%)]"
                     />
                   )}
                 </Link>
@@ -189,122 +159,123 @@ export default function Navbar({
             })}
           </nav>
 
-          {/* Desktop Utility Controls */}
-          <div className="hidden items-center gap-2 lg:flex">
-            {/* Overall Progress Pill */}
+          <div className="flex shrink-0 items-center gap-2 nav:gap-2 max-[420px]:gap-1">
             <Link
               href="/tracks"
-              title={`Learning Tracks Progress: ${progressSummary.completed} of ${progressSummary.total} completed`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-gold)]"
+              aria-label={`Track steps completed: ${progressSummary.completed} of ${progressSummary.total}`}
+              title={`Track steps completed: ${progressSummary.completed} of ${progressSummary.total}`}
+              className="relative inline-flex h-8 w-8 items-center justify-center overflow-visible rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] nav:h-10 nav:w-10"
             >
-              <Award className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
-              <span className="font-mono text-[11px]">
+              <Award className="h-4 w-4" />
+              <span
+                aria-hidden="true"
+                className={`absolute -top-2 -right-2 inline-flex h-[18px] min-w-[34px] items-center justify-center rounded-full border px-1 font-numeric text-xs leading-none ${
+                  progressSummary.completed > 0
+                    ? 'border-[var(--accent-gold-fill)] bg-[var(--accent-gold-fill)] text-[var(--text-on-accent)]'
+                    : 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-muted)]'
+                }`}
+              >
                 {progressSummary.completed}/{progressSummary.total}
               </span>
             </Link>
 
-            {/* Command Search Trigger */}
             <button
               type="button"
               onClick={onOpenCommandSearch}
-              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--accent-blue)] hover:text-[var(--text-primary)]"
+              aria-label="Search (Cmd+K / Ctrl+K)"
+              title="Search (Cmd+K / Ctrl+K)"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] nav:h-10 nav:w-10"
             >
-              <Search className="h-3.5 w-3.5 text-[var(--accent-blue)]" />
-              <kbd className="rounded border border-[var(--border)] bg-[var(--surface-raised)] px-1.5 py-0.5 font-mono text-[10px] font-semibold">
-                ⌘K
-              </kbd>
+              <Search className="h-4 w-4" />
             </button>
 
-            {/* Theme Toggle */}
+            <button
+              type="button"
+              onClick={onOpenGlossaryDrawer}
+              aria-label="Glossary"
+              title={`Glossary (${glossaryCount} terms)`}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] max-[420px]:hidden nav:h-10 nav:w-10"
+            >
+              <BookOpen className="h-4 w-4" />
+            </button>
+
             <button
               type="button"
               onClick={onToggleTheme}
-              aria-label={
-                theme === 'dark'
-                  ? 'Switch to Paper Comic light theme'
-                  : 'Switch to Dark theme'
-              }
-              title={
-                theme === 'dark'
-                  ? 'Switch to Paper Comic Light'
-                  : 'Switch to Dark Mode'
-              }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-gold)]"
+              aria-label={`Theme: ${theme}. Click to switch to ${nextTheme}.`}
+              title={`Theme: ${theme}. Click to switch to ${nextTheme}.`}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--accent-gold)] transition-colors hover:border-[var(--border-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] nav:h-10 nav:w-10"
             >
-              {theme === 'dark' ? (
-                <Sun className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
-              ) : (
-                <Moon className="h-3.5 w-3.5 text-[var(--accent-blue)]" />
-              )}
+              <ThemeIcon aria-hidden="true" className="h-5 w-5" />
             </button>
 
-            {/* Spoiler Shield with Explanation Tooltip */}
-            <div className="group relative">
+            <div ref={spoilerControlRef} className="relative">
               <button
                 type="button"
                 onClick={onToggleSpoilerShield}
                 aria-pressed={spoilerShield}
-                aria-describedby="spoiler-shield-tooltip"
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-                  spoilerShield
-                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
-                    : 'border-amber-500/40 bg-amber-500/15 text-amber-400 hover:bg-amber-500/25'
-                }`}
+                aria-label={`Spoilers: ${spoilerShield ? 'Hidden' : 'Shown'}`}
+                aria-expanded={showShieldIntro}
+                aria-controls="spoiler-shield-intro"
+                title="Hides story endings until you click them."
+                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] sm:gap-1.5 sm:px-2.5 nav:min-h-9 nav:px-3 max-[420px]:px-1"
               >
                 {spoilerShield ? (
-                  <>
-                    <ShieldCheck className="h-4 w-4" />
-                    <span>Shield: ON</span>
-                    <Lock className="h-3 w-3 opacity-80" />
-                  </>
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
                 ) : (
-                  <>
-                    <ShieldOff className="h-4 w-4" />
-                    <span>Shield: OFF</span>
-                    <Unlock className="h-3 w-3 opacity-80" />
-                  </>
+                  <ShieldOff className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
                 )}
-                <HelpCircle className="h-3 w-3 opacity-70" />
+                <span>Spoilers: {spoilerShield ? 'Hidden' : 'Shown'}</span>
+                {spoilerShield ? (
+                  <Lock className="hidden h-3 w-3 shrink-0 sm:block" />
+                ) : (
+                  <Unlock className="hidden h-3 w-3 shrink-0 sm:block" />
+                )}
               </button>
 
-              <div
-                id="spoiler-shield-tooltip"
-                role="tooltip"
-                className="pointer-events-none absolute top-full right-0 z-40 mt-2 w-64 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-[11px] leading-relaxed text-[var(--text-muted)] opacity-0 shadow-xl transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
-              >
-                <p className="font-bold text-[var(--text-primary)]">
-                  {spoilerShield
-                    ? 'Spoiler Shield Active'
-                    : 'Spoiler Shield Disabled'}
-                </p>
-                <p className="mt-1">
-                  When ON, story endings across all pages, matrices, and
-                  inspectors stay blurred and hidden from screen readers until
-                  you click to reveal them.
-                </p>
-              </div>
+              {showShieldIntro && (
+                <div
+                  id="spoiler-shield-intro"
+                  role="dialog"
+                  aria-label="Spoiler Shield introduction"
+                  className="absolute top-full right-0 z-20 mt-2 w-72 max-w-[calc(100vw-1rem)] rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--text-primary)] shadow-xl"
+                >
+                  <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                    Hides story endings until you click them.
+                  </p>
+                  <div className="mt-3 flex flex-wrap justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSetSpoilerShield(true);
+                        onDismissShieldIntro();
+                      }}
+                      className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)]"
+                    >
+                      Keep Hidden
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSetSpoilerShield(false);
+                        onDismissShieldIntro();
+                      }}
+                      className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)]"
+                    >
+                      Show Endings
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Quick Glossary Drawer Trigger */}
-            <button
-              type="button"
-              onClick={onOpenGlossaryDrawer}
-              title="Open quick Glossary drawer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-blue)]"
-            >
-              <BookOpen className="h-4 w-4 text-[var(--accent-blue)]" />
-              <span className="rounded-md bg-[var(--surface-raised)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
-                {glossaryCount}
-              </span>
-            </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Bottom Tab Bar (min-h-[44px] touch targets) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--bg)]/95 px-1.5 py-1.5 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--bg)]/95 px-1.5 py-1.5 backdrop-blur-md nav:hidden"
       >
         <div className="grid grid-cols-5 gap-1">
           {NAV_ROUTES.map((route) => {
@@ -315,9 +286,9 @@ export default function Navbar({
                 key={route.href}
                 href={route.href}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-semibold transition-colors ${
+                className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-xs font-semibold transition-colors ${
                   isActive
-                    ? 'bg-[var(--accent-blue)]/15 text-[var(--accent-blue)] ring-1 ring-[var(--accent-blue)]/35'
+                    ? 'bg-[var(--accent-gold)]/10 text-[var(--accent-gold)]'
                     : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)]'
                 }`}
               >

@@ -71,19 +71,20 @@ function fuzzyScore(query: string, target: string): number {
 
 function ItemIcon({ item }: { item: SearchItem }) {
   if (item.category === 'Glossary Term') {
-    return <BookOpen className="h-4 w-4 text-[var(--accent-gold)]" />;
+    return <BookOpen className="h-4 w-4 text-[var(--text-secondary)]" />;
   }
   if (item.category === 'Beginner Track') {
     return <Compass className="h-4 w-4 text-emerald-400" />;
   }
   switch (item.medium) {
     case 'Comic Arc':
-      return <BookOpen className="h-4 w-4 text-sky-400" />;
+      return <BookOpen className="h-4 w-4 text-[var(--medium-comic)]" />;
     case 'Live-Action Film':
+      return <Film className="h-4 w-4 text-[var(--medium-film)]" />;
     case 'Animated Film':
-      return <Film className="h-4 w-4 text-amber-400" />;
+      return <Film className="h-4 w-4 text-[var(--medium-animation)]" />;
     default:
-      return <Tv className="h-4 w-4 text-violet-400" />;
+      return <Tv className="h-4 w-4 text-[var(--medium-tv)]" />;
   }
 }
 
@@ -198,7 +199,7 @@ export default function CommandSearch({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 p-4 pt-16 backdrop-blur-xs sm:pt-24"
+      className="fixed inset-x-0 top-[var(--header-height)] bottom-[var(--mobile-nav-height)] z-40 flex items-start justify-center bg-black/75 p-4 pt-4 backdrop-blur-xs nav:bottom-0 sm:pt-12"
       role="dialog"
       aria-modal="true"
       aria-label="Command search palette"
@@ -207,7 +208,7 @@ export default function CommandSearch({
         type="button"
         aria-label="Close command search"
         onClick={onClose}
-        className="fixed inset-0 cursor-default"
+        className="absolute inset-0 cursor-default"
       />
 
       <div className="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl">

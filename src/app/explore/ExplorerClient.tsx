@@ -31,7 +31,7 @@ import type {
 const VisualNodeMap = dynamic(() => import('@/components/VisualNodeMap'), {
   ssr: false,
   loading: () => (
-    <div className="rounded-2xl border border-[#1E293B] bg-[#111827] p-12 text-center text-sm text-slate-400">
+    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-12 text-center text-sm text-slate-400">
       Loading Interactive Node Map...
     </div>
   ),
@@ -329,7 +329,7 @@ export default function ExplorerClient() {
   return (
     <div className="space-y-6">
       {/* Page Title */}
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+      <div className="world-title-glow flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-3xl tracking-wide text-[var(--text-primary)] sm:text-4xl">
             Full Continuity Explorer
@@ -342,7 +342,7 @@ export default function ExplorerClient() {
       </div>
 
       {/* Search, 3-Way View Switcher, Sort & Filter Controls */}
-      <section className="rounded-2xl border border-[#1E293B] bg-[#111827] p-4 sm:p-5">
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           {/* Fuzzy Search Input */}
           <div className="relative flex-1">
@@ -356,7 +356,7 @@ export default function ExplorerClient() {
                 syncUrlParams({ q: val });
               }}
               placeholder="Fuzzy search titles, creators, characters, or years (e.g. Flashpoint, Gunn, 2025)..."
-              className="w-full rounded-xl border border-[#1E293B] bg-[#090D16] py-2.5 pr-9 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500/60 focus:ring-1 focus:ring-sky-500/40 focus:outline-none"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] py-2.5 pr-9 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:border-[var(--accent-gold)] focus:ring-1 focus:ring-[var(--accent-gold)]/40 focus:outline-none"
             />
             {searchQuery && (
               <button
@@ -379,7 +379,7 @@ export default function ExplorerClient() {
             <div
               role="group"
               aria-label="Explorer layout mode"
-              className="inline-flex flex-wrap items-center rounded-xl border border-[#1E293B] bg-[#090D16] p-1"
+              className="inline-flex flex-wrap items-center rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1"
             >
               <button
                 type="button"
@@ -423,7 +423,7 @@ export default function ExplorerClient() {
             </div>
 
             {/* Universe Dropdown */}
-            <label className="flex items-center gap-2 rounded-xl border border-[#1E293B] bg-[#090D16] px-3 py-2 text-xs text-slate-400">
+            <label className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs text-slate-400">
               <Filter className="h-3.5 w-3.5 text-sky-400" />
               <span className="sr-only">Filter by Continuity Universe</span>
               <select
@@ -439,7 +439,7 @@ export default function ExplorerClient() {
                   <option
                     key={universe}
                     value={universe}
-                    className="bg-[#111827] text-slate-100"
+                    className="bg-[var(--surface)] text-slate-100"
                   >
                     {universe === 'All' ? 'All Universes' : universe}
                   </option>
@@ -448,8 +448,8 @@ export default function ExplorerClient() {
             </label>
 
             {/* Sort Selector */}
-            <label className="flex items-center gap-2 rounded-xl border border-[#1E293B] bg-[#090D16] px-3 py-2 text-xs text-slate-400">
-              <ArrowUpDown className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
+            <label className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs text-slate-400">
+              <ArrowUpDown className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
               <span className="sr-only">Sort stories</span>
               <select
                 value={sortOption}
@@ -460,7 +460,7 @@ export default function ExplorerClient() {
                   <option
                     key={opt.id}
                     value={opt.id}
-                    className="bg-[#111827] text-slate-100"
+                    className="bg-[var(--surface)] text-slate-100"
                   >
                     {opt.label}
                   </option>
@@ -483,12 +483,12 @@ export default function ExplorerClient() {
         </div>
 
         {/* Quick Scope & MediumType Filter Chips with Live Counts */}
-        <div className="mt-4 flex flex-col gap-3 border-t border-[#1E293B] pt-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mt-4 flex flex-col gap-3 border-t border-[var(--border)] pt-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <div
               role="group"
               aria-label="Quick scope filter"
-              className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#1E293B] bg-[#090D16] p-0.5"
+              className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] p-0.5"
             >
               {SCOPE_FILTERS.map((scope) => {
                 const isScopeActive = scopeFilter === scope.id;
@@ -512,7 +512,7 @@ export default function ExplorerClient() {
 
             <span
               aria-hidden="true"
-              className="hidden h-4 w-px bg-[#1E293B] sm:inline-block"
+              className="hidden h-4 w-px bg-[var(--border)] sm:inline-block"
             />
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -533,7 +533,7 @@ export default function ExplorerClient() {
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all ${
                       isActive
                         ? 'border-sky-400/60 bg-sky-500/15 text-sky-200 shadow-sm'
-                        : 'border-[#1E293B] bg-[#090D16] text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                        : 'border-[var(--border)] bg-[var(--surface-subtle)] text-slate-400 hover:border-[var(--border-hover)] hover:text-slate-200'
                     }`}
                   >
                     {mediumDot && (
@@ -543,7 +543,7 @@ export default function ExplorerClient() {
                     )}
                     <span>
                       {medium === 'All' ? 'All' : medium}{' '}
-                      <span className="font-mono opacity-80">
+                      <span className="font-numeric opacity-80">
                         ({liveCount})
                       </span>
                     </span>
@@ -580,7 +580,7 @@ export default function ExplorerClient() {
           className={selectedNode ? 'lg:col-span-7 xl:col-span-7' : ''}
         >
           {!selectedNode && explorerView === 'grid' && (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1E293B] bg-[#111827]/70 px-4 py-2.5 text-xs text-slate-300">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs text-slate-300">
               <span className="inline-flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-sky-400" />
                 Select any poster card to illuminate its direct continuity links
@@ -593,7 +593,7 @@ export default function ExplorerClient() {
           )}
 
           {filteredNodes.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#1E293B] bg-[#111827]/60 p-12 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-12 text-center">
               <p className="text-base font-semibold text-slate-200">
                 No DC stories match your current filters
               </p>
@@ -684,7 +684,7 @@ export default function ExplorerClient() {
 
       {/* Mobile / Tablet Slide-Over Inspector */}
       {selectedNode && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/75 p-3 backdrop-blur-xs sm:items-center lg:hidden">
+        <div className="fixed inset-x-0 top-[var(--header-height)] bottom-[var(--mobile-nav-height)] z-40 flex items-end justify-center bg-black/75 p-3 backdrop-blur-xs nav:bottom-0 sm:items-center lg:hidden">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl">
             <NodeInspector
               node={selectedNode}

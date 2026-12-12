@@ -381,7 +381,10 @@ export default function NodeDetailClient({
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${mediumStyle.badge}`}
               >
-                <MediumGlyph medium={node.medium} className="h-3.5 w-3.5" />
+                <MediumGlyph
+                  medium={node.medium}
+                  className={`h-3.5 w-3.5 ${mediumStyle.icon}`}
+                />
                 <span>{node.medium}</span>
               </span>
 
@@ -398,7 +401,7 @@ export default function NodeDetailClient({
 
             <h1 className="font-display mt-4 text-4xl leading-none tracking-wide text-[var(--text-primary)] sm:text-5xl">
               {node.title}{' '}
-              <span className="font-mono text-2xl text-[var(--accent-gold)] sm:text-3xl">
+              <span className="font-numeric text-2xl text-[var(--text-secondary)] sm:text-3xl">
                 ({node.year})
               </span>
             </h1>
@@ -516,7 +519,7 @@ export default function NodeDetailClient({
                       {/* Hover / Focus / Tap Tooltip Card */}
                       <div
                         role="tooltip"
-                        className={`absolute bottom-full left-0 z-30 mb-2 w-72 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-3.5 text-left shadow-2xl transition-all sm:w-80 ${
+                        className={`node-glossary-tooltip absolute bottom-full left-0 z-30 mb-2 w-72 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-3.5 text-left shadow-2xl transition-all sm:w-80 ${
                           isTooltipOpen
                             ? 'pointer-events-auto opacity-100'
                             : 'pointer-events-none opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100'
@@ -528,7 +531,7 @@ export default function NodeDetailClient({
                         <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
                           {term.shortDefinition}
                         </p>
-                        <p className="mt-2 border-t border-[var(--border)] pt-2 text-[11px] leading-relaxed text-[var(--accent-gold)]">
+                        <p className="mt-2 border-t border-[var(--border)] pt-2 text-[11px] leading-relaxed text-[var(--text-secondary)]">
                           <strong>Why it matters: </strong>
                           {term.whyItMattersForBeginners}
                         </p>
@@ -621,7 +624,7 @@ export default function NodeDetailClient({
 
               {spoilerShield && !isSpoilerVisible && (
                 <div className="mt-3 flex justify-center">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-[#090D16]/90 px-3.5 py-1 text-xs font-semibold text-rose-200">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-[var(--surface-subtle)] px-3.5 py-1 text-xs font-semibold text-rose-200">
                     <Eye className="h-3.5 w-3.5" />
                     Click to reveal ending (Spoiler Shield ON)
                   </span>
@@ -645,7 +648,7 @@ export default function NodeDetailClient({
                   <Calendar className="h-3.5 w-3.5" />
                   Release Year
                 </dt>
-                <dd className="font-mono font-bold text-[var(--text-primary)]">
+                <dd className="font-numeric font-bold text-[var(--text-primary)]">
                   {node.year}
                 </dd>
               </div>
@@ -713,7 +716,7 @@ export default function NodeDetailClient({
               ))}
             </ul>
             <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-3 text-xs leading-relaxed text-[var(--text-muted)]">
-              <p className="font-bold text-[var(--accent-gold)]">
+              <p className="font-bold text-[var(--text-secondary)]">
                 Beginner Tip
               </p>
               <p className="mt-1">{whereGuide.beginnerTip}</p>
@@ -779,20 +782,23 @@ export default function NodeDetailClient({
             <span
               className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${mediumStyle.badge}`}
             >
-              <MediumGlyph medium={node.medium} className="h-3 w-3" />
+              <MediumGlyph
+                medium={node.medium}
+                className={`h-3 w-3 ${mediumStyle.icon}`}
+              />
               <span>{node.medium}</span>
             </span>
             <p className="font-display mt-2 text-2xl tracking-wide text-[var(--text-primary)]">
               {node.title}
             </p>
-            <p className="font-mono text-xs text-[var(--accent-gold)]">
-              {node.year} • {node.universe}
+            <p className="text-xs text-[var(--text-secondary)]">
+              <span className="font-numeric">{node.year}</span> • {node.universe}
             </p>
           </div>
 
           {/* Outgoing Connections */}
           <div className="space-y-2.5">
-            <p className="text-[11px] font-bold tracking-wider text-amber-400 uppercase">
+            <p className="text-[11px] font-bold tracking-wider text-[var(--text-secondary)] uppercase">
               Outgoing Adaptations &amp; Sequels ({outgoingConnections.length})
             </p>
             {outgoingConnections.length === 0 ? (
@@ -815,7 +821,7 @@ export default function NodeDetailClient({
                       {edge.fidelityScore}/5
                     </p>
                   </div>
-                  <ArrowUpRight className="h-4 w-4 shrink-0 text-amber-400" />
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--accent-gold)]" />
                 </Link>
               ))
             )}
@@ -900,8 +906,8 @@ export default function NodeDetailClient({
                                       ? 'bg-emerald-400'
                                       : edge.fidelityScore === 3
                                         ? 'bg-sky-400'
-                                        : 'bg-amber-400'
-                                    : 'bg-slate-700'
+                                        : 'bg-slate-400'
+                                    : 'bg-[var(--border-hover)]'
                                 } ${
                                   isSelectedDot
                                     ? 'ring-2 ring-[var(--accent-gold)] ring-offset-2 ring-offset-[var(--surface-raised)]'
@@ -910,7 +916,7 @@ export default function NodeDetailClient({
                               />
                             );
                           })}
-                          <span className="ml-1 font-mono text-xs font-bold text-[var(--text-primary)]">
+                          <span className="ml-1 font-numeric text-xs font-bold text-[var(--text-primary)]">
                             {edge.fidelityScore}/5
                           </span>
                         </div>
@@ -940,8 +946,8 @@ export default function NodeDetailClient({
                       </ul>
                     </div>
 
-                    <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4">
-                      <h3 className="text-[11px] font-bold tracking-wider text-amber-400 uppercase">
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
+                      <h3 className="text-[11px] font-bold tracking-wider text-[var(--text-secondary)] uppercase">
                         What Changed on Screen
                       </h3>
                       <ul className="mt-2.5 space-y-2">
@@ -952,7 +958,7 @@ export default function NodeDetailClient({
                           >
                             <span
                               aria-hidden="true"
-                              className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-400"
+                              className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-slate-400"
                             />
                             <span>{item}</span>
                           </li>
@@ -972,7 +978,7 @@ export default function NodeDetailClient({
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display inline-flex items-center gap-2 text-2xl tracking-wide text-[var(--text-primary)]">
-              <Compass className="h-5 w-5 text-[var(--accent-gold)]" />
+              <Compass className="h-5 w-5 text-[var(--text-secondary)]" />
               <span>Read &amp; Watch Next</span>
             </h2>
             <Link
@@ -991,7 +997,7 @@ export default function NodeDetailClient({
                 className="group flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 transition-all hover:-translate-y-0.5 hover:border-[var(--accent-blue)]"
               >
                 <div>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-gold)]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
                     <Sparkles className="h-2.5 w-2.5" />
                     <span>{reason}</span>
                   </span>

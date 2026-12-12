@@ -63,7 +63,7 @@ export default function GlossaryClient() {
   return (
     <div className="space-y-6">
       {/* Header & Search */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      <section className="world-title-glow rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-500/35 bg-sky-500/15 text-sky-400">
@@ -80,7 +80,7 @@ export default function GlossaryClient() {
             </div>
           </div>
 
-          <span className="self-start rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1 font-mono text-xs font-semibold text-[var(--text-primary)] sm:self-auto">
+          <span className="self-start rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1 font-numeric text-xs font-semibold text-[var(--text-primary)] sm:self-auto">
             {filteredTerms.length} of {GLOSSARY_TERMS.length} terms
           </span>
         </div>
@@ -147,13 +147,13 @@ export default function GlossaryClient() {
               className="scroll-mt-24 space-y-4"
             >
               <div className="flex items-center gap-3">
-                <span className="font-display inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--accent-gold)]/40 bg-[var(--accent-gold)]/15 text-xl text-[var(--accent-gold)]">
+                <span                 className="font-display inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] text-xl text-[var(--text-primary)]">
                   {letter}
                 </span>
                 <div className="h-px flex-1 bg-[var(--border)]" />
               </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-2 min-[1400px]:grid-cols-3">
                 {terms.map((term) => {
                   const seenInNodes = nodesByTermId.get(term.id) ?? [];
                   return (
@@ -171,7 +171,7 @@ export default function GlossaryClient() {
                         </p>
 
                         <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-3.5">
-                          <p className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[var(--accent-gold)] uppercase">
+                          <p className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[var(--text-muted)] uppercase">
                             <Sparkles className="h-3 w-3" />
                             <span>Why It Matters for Beginners</span>
                           </p>

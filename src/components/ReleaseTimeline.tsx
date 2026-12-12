@@ -123,7 +123,7 @@ export default function ReleaseTimeline({
 
   if (nodes.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#1E293B] bg-[#111827]/60 p-10 text-center text-sm text-slate-400">
+      <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center text-sm text-slate-400">
         No stories match your current filters to display on the Release
         Timeline.
       </div>
@@ -133,7 +133,7 @@ export default function ReleaseTimeline({
   return (
     <div className="space-y-4">
       {/* Timeline Medium Filter Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#1E293B] bg-[#111827] p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1.5">
           {TIMELINE_MEDIUM_FILTERS.map((medium) => {
             const isActive = timelineMedium === medium;
@@ -149,7 +149,7 @@ export default function ReleaseTimeline({
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                   isActive
                     ? 'border-sky-400/60 bg-sky-500/15 text-sky-200'
-                    : 'border-[#1E293B] bg-[#090D16] text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    : 'border-[var(--border)] bg-[var(--surface-subtle)] text-slate-400 hover:border-[var(--border-hover)] hover:text-slate-200'
                 }`}
               >
                 {dot && <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />}
@@ -161,7 +161,7 @@ export default function ReleaseTimeline({
           })}
         </div>
 
-        <span className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-400">
+        <span className="inline-flex items-center gap-1.5 font-numeric text-xs text-slate-400">
           <Clock className="h-3.5 w-3.5 text-sky-400" />
           <span>{timelineNodes.length} chronological releases</span>
         </span>
@@ -169,25 +169,25 @@ export default function ReleaseTimeline({
 
       {/* Horizontal Era-Grouped Timeline */}
       {eraGroups.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#1E293B] bg-[#111827]/60 p-8 text-center text-xs text-slate-400">
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-8 text-center text-xs text-slate-400">
           No releases in this medium under the active Explorer filters.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[#1E293B] bg-[#0B101B] p-4 sm:p-6">
+        <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-6">
           <div className="flex flex-col gap-6 md:min-w-max md:flex-row md:items-stretch">
             {eraGroups.map((era, eraIdx) => (
               <section
                 key={era.id}
-                className="flex flex-col rounded-2xl border border-[#1E293B] bg-[#111827] p-4 md:w-[320px] md:shrink-0"
+                className="flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 md:w-[320px] md:shrink-0"
               >
                 {/* Era Header */}
-                <div className="border-b border-[#1E293B] pb-3">
+                <div className="border-b border-[var(--border)] pb-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-gold)]/40 bg-[var(--accent-gold)]/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[var(--accent-gold)]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-0.5 font-numeric text-[11px] font-bold text-[var(--text-secondary)]">
                       <Calendar className="h-3 w-3" />
                       {era.range}
                     </span>
-                    <span className="font-mono text-[11px] text-slate-400">
+                    <span className="font-numeric text-[11px] text-slate-400">
                       Era {eraIdx + 1} • {era.nodes.length}
                     </span>
                   </div>
@@ -200,7 +200,7 @@ export default function ReleaseTimeline({
                 </div>
 
                 {/* Chronological Spine inside Era */}
-                <div className="relative mt-4 flex-1 space-y-3 pl-5 before:absolute before:top-2 before:bottom-2 before:left-1.5 before:w-0.5 before:bg-[#1E293B]">
+                <div className="relative mt-4 flex-1 space-y-3 pl-5 before:absolute before:top-2 before:bottom-2 before:left-1.5 before:w-0.5 before:bg-[var(--border)]">
                   {era.nodes.map((node) => {
                     const isSelected = node.id === selectedNodeId;
                     const mediumStyle = MEDIUM_BADGE_STYLES[node.medium];
@@ -216,17 +216,17 @@ export default function ReleaseTimeline({
                         className={`relative block w-full rounded-xl border p-3 text-left transition-all ${
                           isSelected
                             ? 'border-sky-400 bg-sky-500/15 ring-1 ring-sky-400/50'
-                            : 'border-[#1E293B] bg-[#090D16] hover:border-slate-600'
+                            : 'border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[var(--border-hover)]'
                         }`}
                       >
                         {/* Timeline Node Marker Dot */}
                         <span
                           aria-hidden="true"
-                          className={`absolute top-4 -left-[19px] h-2.5 w-2.5 rounded-full ring-2 ring-[#111827] ${mediumStyle.dot}`}
+                          className={`absolute top-4 -left-[19px] h-2.5 w-2.5 rounded-full ring-2 ring-[var(--surface)] ${mediumStyle.dot}`}
                         />
 
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-xs font-extrabold text-[var(--accent-gold)]">
+                          <span className="font-numeric text-xs font-extrabold text-[var(--text-primary)]">
                             {node.year}
                           </span>
                           <span

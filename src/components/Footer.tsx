@@ -10,7 +10,7 @@ interface FooterProps {
 
 export default function Footer({ onOpenGlossaryDrawer }: FooterProps) {
   return (
-    <footer className="mt-auto border-t border-[var(--border)] bg-[var(--surface)] pb-20 md:pb-0">
+    <footer className="mt-auto border-t border-[var(--border)] bg-[var(--surface)] pb-20 nav:pb-0">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
           {/* Brand & About */}
@@ -122,7 +122,7 @@ export default function Footer({ onOpenGlossaryDrawer }: FooterProps) {
 
               <Link
                 href="/about"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-gold)]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)]"
               >
                 <span>Attribution &amp; Privacy</span>
               </Link>

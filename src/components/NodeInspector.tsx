@@ -30,38 +30,43 @@ import type {
 
 export const MEDIUM_BADGE_STYLES: Record<
   MediumType,
-  { badge: string; dot: string; label: string }
+  { badge: string; dot: string; icon: string; label: string }
 > = {
   'Comic Arc': {
-    badge: 'border-sky-500/35 bg-sky-500/15 text-sky-300',
-    dot: 'bg-sky-400',
+    badge: 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]',
+    dot: 'bg-[var(--medium-comic)]',
+    icon: 'text-[var(--medium-comic)]',
     label: 'Comic Arc',
   },
   'Live-Action Film': {
-    badge: 'border-amber-500/35 bg-amber-500/15 text-amber-300',
-    dot: 'bg-amber-400',
+    badge: 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]',
+    dot: 'bg-[var(--medium-film)]',
+    icon: 'text-[var(--medium-film)]',
     label: 'Live-Action Film',
   },
   'Animated Film': {
-    badge: 'border-violet-500/35 bg-violet-500/15 text-violet-300',
-    dot: 'bg-violet-400',
+    badge: 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]',
+    dot: 'bg-[var(--medium-animation)]',
+    icon: 'text-[var(--medium-animation)]',
     label: 'Animated Film',
   },
   'Live-Action Series': {
-    badge: 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300',
-    dot: 'bg-emerald-400',
+    badge: 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]',
+    dot: 'bg-[var(--medium-tv)]',
+    icon: 'text-[var(--medium-tv)]',
     label: 'Live-Action Series',
   },
   'Animated Series': {
-    badge: 'border-cyan-500/35 bg-cyan-500/15 text-cyan-300',
-    dot: 'bg-cyan-400',
+    badge: 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]',
+    dot: 'bg-[var(--medium-animation)]',
+    icon: 'text-[var(--medium-animation)]',
     label: 'Animated Series',
   },
 };
 
 export const CANON_STATUS_STYLES: Record<CanonStatus, string> = {
   'Hard Canon': 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300',
-  'Soft Canon': 'border-amber-500/35 bg-amber-500/15 text-amber-300',
+  'Soft Canon': 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]',
   Elseworlds: 'border-fuchsia-500/35 bg-fuchsia-500/15 text-fuchsia-300',
   'Source Material': 'border-blue-500/35 bg-blue-500/15 text-blue-300',
 };
@@ -76,7 +81,7 @@ export const RELATION_META: Record<
   },
   LOOSE_INSPIRATION: {
     label: 'Loose Inspiration',
-    badge: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+    badge: 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]',
   },
   CHARACTER_ORIGIN: {
     label: 'Character Origin',
@@ -175,7 +180,7 @@ export default function NodeInspector({
 
   if (!node) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#1E293B] bg-[#111827]/70 p-8 text-center">
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-8 text-center">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-500/30 bg-sky-500/10 text-sky-300">
           <Layers className="h-5 w-5" />
         </div>
@@ -199,16 +204,19 @@ export default function NodeInspector({
   return (
     <aside
       aria-label={`Inspector for ${node.title}`}
-      className="flex flex-col rounded-2xl border border-[#1E293B] bg-[#111827] shadow-xl"
+      className="surface-card flex flex-col rounded-2xl shadow-xl"
     >
       {/* Inspector Header */}
-      <div className="border-b border-[#1E293B] p-5">
+      <div className="border-b border-[var(--border)] p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${mediumStyle.badge}`}
             >
-              <MediumBadgeIcon medium={node.medium} className="h-3 w-3" />
+              <MediumBadgeIcon
+                medium={node.medium}
+                className={`h-3 w-3 ${mediumStyle.icon}`}
+              />
               {node.medium}
             </span>
             <span
@@ -223,7 +231,7 @@ export default function NodeInspector({
               type="button"
               onClick={onClose}
               aria-label="Close node inspector"
-              className="rounded-lg border border-[#1E293B] bg-[#090D16] p-1.5 text-slate-400 transition-colors hover:border-slate-600 hover:text-slate-100"
+              className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-1.5 text-slate-400 transition-colors hover:border-[var(--border-hover)] hover:text-slate-100"
             >
               <X className="h-4 w-4" />
             </button>
@@ -239,7 +247,7 @@ export default function NodeInspector({
             <Calendar className="h-3.5 w-3.5 text-slate-400" />
             {node.year}
           </span>
-          <span className="rounded-md border border-[#1E293B] bg-[#090D16] px-2 py-0.5 text-[11px] font-medium text-slate-300">
+          <span className="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-slate-300">
             {node.universe}
           </span>
           {node.essentialReadingOrderRank !== undefined && (
@@ -279,7 +287,7 @@ export default function NodeInspector({
         </section>
 
         {/* Deep Lore Breakdown */}
-        <section className="rounded-xl border border-[#1E293B] bg-[#090D16]/70 p-4">
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
           <h3 className="text-[11px] font-bold tracking-wider text-slate-300 uppercase">
             Deep Lore Breakdown
           </h3>
@@ -298,7 +306,7 @@ export default function NodeInspector({
             {node.keyCharacters.map((character) => (
               <span
                 key={character}
-                className="rounded-lg border border-[#1E293B] bg-[#090D16] px-2.5 py-1 text-xs text-slate-300"
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs text-slate-300"
               >
                 {character}
               </span>
@@ -409,7 +417,7 @@ export default function NodeInspector({
 
             {spoilerShield && !isSpoilerRevealed && (
               <div className="mt-2 flex items-center justify-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-[#090D16]/90 px-3 py-1 text-[11px] font-semibold text-rose-200 shadow-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-[var(--surface-subtle)] px-3 py-1 text-[11px] font-semibold text-rose-200 shadow-sm">
                   <Eye className="h-3.5 w-3.5" />
                   Click to reveal ending (Spoiler Shield ON)
                 </span>
@@ -419,7 +427,7 @@ export default function NodeInspector({
         </section>
 
         {/* Connected Incoming & Outgoing Edges */}
-        <section className="border-t border-[#1E293B] pt-5">
+        <section className="border-t border-[var(--border)] pt-5">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold tracking-wider text-slate-200 uppercase">
               Continuity Connections ({connectedEdges.length})
@@ -430,7 +438,7 @@ export default function NodeInspector({
           </div>
 
           {connectedEdges.length === 0 ? (
-            <p className="mt-3 rounded-xl border border-dashed border-[#1E293B] p-4 text-center text-xs text-slate-500">
+            <p className="mt-3 rounded-xl border border-dashed border-[var(--border)] p-4 text-center text-xs text-slate-500">
               No direct continuity edges recorded for this entry yet.
             </p>
           ) : (
@@ -442,7 +450,7 @@ export default function NodeInspector({
                 return (
                   <div
                     key={edge.id}
-                    className="rounded-xl border border-[#1E293B] bg-[#090D16]/80 p-3.5 transition-colors hover:border-slate-700"
+                    className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5 transition-colors hover:border-[var(--border-hover)]"
                   >
                     {/* Edge Direction & Relation */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -454,7 +462,7 @@ export default function NodeInspector({
                           </>
                         ) : (
                           <>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-amber-400" />
+                            <ArrowUpRight className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                             <span>Leads Into / Inspired</span>
                           </>
                         )}
@@ -471,7 +479,7 @@ export default function NodeInspector({
                     <button
                       type="button"
                       onClick={() => onSelectNode(otherNode.id)}
-                      className="mt-2.5 flex w-full items-center justify-between gap-3 rounded-lg border border-[#1E293B] bg-[#111827] px-3 py-2 text-left transition-all hover:border-sky-500/50 hover:bg-slate-800/80"
+                      className="mt-2.5 flex w-full items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-left transition-all hover:border-sky-500/50 hover:bg-[var(--surface-raised)]/80"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-slate-100">
@@ -493,7 +501,7 @@ export default function NodeInspector({
                     </button>
 
                     {/* 5-dot Fidelity Meter */}
-                    <div className="mt-3 flex items-center justify-between border-b border-[#1E293B] pb-2.5">
+                    <div className="mt-3 flex items-center justify-between border-b border-[var(--border)] pb-2.5">
                       <span className="text-[11px] font-medium text-slate-400">
                         Adaptation Fidelity
                       </span>
@@ -509,13 +517,13 @@ export default function NodeInspector({
                                 ? 'bg-emerald-400'
                                 : edge.fidelityScore === 3
                                   ? 'bg-sky-400'
-                                  : 'bg-amber-400';
+                                  : 'bg-slate-400';
 
                             return (
                               <span
                                 key={dot}
                                 className={`h-2 w-2 rounded-full ${
-                                  isFilled ? fillColor : 'bg-slate-700'
+                                  isFilled ? fillColor : 'bg-[var(--border-hover)]'
                                 }`}
                               />
                             );
@@ -550,7 +558,7 @@ export default function NodeInspector({
 
                       {edge.whatChangedOnScreen.length > 0 && (
                         <div>
-                          <p className="text-[10px] font-bold tracking-wider text-amber-400 uppercase">
+                          <p className="text-[10px] font-bold tracking-wider text-[var(--text-muted)] uppercase">
                             What Changed on Screen
                           </p>
                           <ul className="mt-1 space-y-1">
@@ -561,7 +569,7 @@ export default function NodeInspector({
                               >
                                 <span
                                   aria-hidden="true"
-                                  className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-400"
+                                  className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-slate-400"
                                 />
                                 <span>{point}</span>
                               </li>

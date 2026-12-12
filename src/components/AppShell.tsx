@@ -2,15 +2,17 @@
 
 import {
   createContext,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
+  ViewTransition,
   type ReactNode,
 } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Award, CheckCircle2, Info, X } from 'lucide-react';
 import CommandSearch, {
   type CommandSearchAction,
@@ -18,6 +20,9 @@ import CommandSearch, {
 import Footer from '@/components/Footer';
 import GlossaryDrawer from '@/components/GlossaryDrawer';
 import Navbar, { type ThemeMode } from '@/components/Navbar';
+import PageBackdrop, {
+  type PageBackdropVariant,
+} from '@/components/PageBackdrop';
 import { GLOSSARY_TERMS } from '@/data/glossary';
 import {
   getOverallProgressSummary,
@@ -38,6 +43,9 @@ interface AppShellContextValue {
   spoilerShield: boolean;
   setSpoilerShield: (next: boolean) => void;
   toggleSpoilerShield: () => void;
+  shieldIntroDismissed: boolean;
+  dismissShieldIntro: () => void;
+  setBackdropTrackSlug: (slug: string) => void;
   theme: ThemeMode;
   toggleTheme: () => void;
   openGlossaryDrawer: (termId?: string) => void;
@@ -55,51 +63,135 @@ export function useAppShell(): AppShellContextValue {
   return ctx;
 }
 
-const THEME_STORAGE_KEY = 'dc-decoded-theme';
+const THEME_STORAGE_KEY = 'dc-decoded-theme-v1';
 const SHIELD_STORAGE_KEY = 'dc-decoded-spoiler-shield';
+const SHIELD_INTRO_STORAGE_KEY = 'dc-decoded-shield-intro-v1';
 const themeListeners = new Set<() => void>();
 const shieldListeners = new Set<() => void>();
+const shieldIntroListeners = new Set<() => void>();
+let themeChoiceInMemory: ThemeMode = 'system';
+let shieldIntroDismissedInMemory = false;
 
-function getThemeSnapshot(): ThemeMode {
-  if (typeof window === 'undefined') return 'dark';
-  try {
-    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return stored === 'light' ? 'light' : 'dark';
-  } catch {
-    return 'dark';
+function getPageBackdropVariant(pathname: string): PageBackdropVariant | null {
+  switch (pathname) {
+    case '/':
+      return 'gotham';
+    case '/explore':
+      return 'multiverse';
+    case '/matrix':
+      return 'split-screen';
+    case '/tracks':
+      return 'path';
+    case '/glossary':
+    case '/about':
+      return 'cipher';
+    default:
+      return null;
   }
 }
 
+function getPageWorld(pathname: string) {
+  switch (pathname) {
+    case '/explore':
+      return 'sky';
+    case '/matrix':
+      return 'speed';
+    case '/tracks':
+      return 'willpower';
+    case '/glossary':
+    case '/about':
+      return 'cipher';
+    default:
+      return 'gotham';
+  }
+}
+
+function getThemeSnapshot(): ThemeMode {
+  if (typeof window === 'undefined') return 'system';
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === 'system' || stored === 'dark' || stored === 'light') {
+      themeChoiceInMemory = stored;
+    } else if (stored !== null) {
+      themeChoiceInMemory = 'system';
+    }
+  } catch {
+    return themeChoiceInMemory;
+  }
+  return themeChoiceInMemory;
+}
+
 function getServerThemeSnapshot(): ThemeMode {
-  return 'dark';
+  return 'system';
+}
+
+function applyTheme(choice: ThemeMode) {
+  const resolved =
+    choice === 'system'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+      : choice;
+  const root = document.documentElement;
+  root.setAttribute('data-theme', resolved);
+
+  const colorSchemeMeta =
+    document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  if (colorSchemeMeta) colorSchemeMeta.content = resolved;
+
+  const themeColorMeta =
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (themeColorMeta) {
+    themeColorMeta.content = resolved === 'dark' ? '#070911' : '#F6F1E7';
+  }
 }
 
 function subscribeTheme(callback: () => void): () => void {
   themeListeners.add(callback);
+  if (typeof window === 'undefined') {
+    return () => themeListeners.delete(callback);
+  }
+
   const handleStorage = (event: StorageEvent) => {
     if (event.key === null || event.key === THEME_STORAGE_KEY) {
+      if (event.key === null || event.newValue === null) {
+        themeChoiceInMemory = 'system';
+      } else if (
+        event.newValue === 'system' ||
+        event.newValue === 'dark' ||
+        event.newValue === 'light'
+      ) {
+        themeChoiceInMemory = event.newValue;
+      } else {
+        themeChoiceInMemory = 'system';
+      }
+      applyTheme(themeChoiceInMemory);
       callback();
     }
   };
-  if (typeof window !== 'undefined') {
-    window.addEventListener('storage', handleStorage);
-  }
+  const systemPreference = window.matchMedia('(prefers-color-scheme: dark)');
+  const handleSystemChange = () => {
+    if (getThemeSnapshot() === 'system') applyTheme('system');
+    callback();
+  };
+  window.addEventListener('storage', handleStorage);
+  systemPreference.addEventListener('change', handleSystemChange);
   return () => {
     themeListeners.delete(callback);
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('storage', handleStorage);
-    }
+    window.removeEventListener('storage', handleStorage);
+    systemPreference.removeEventListener('change', handleSystemChange);
   };
 }
 
 function writeTheme(next: ThemeMode) {
   if (typeof window === 'undefined') return;
+  themeChoiceInMemory = next;
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, next);
   } catch {
     // Ignore storage errors
   }
-  document.documentElement.setAttribute('data-theme', next);
+  applyTheme(next);
   for (const listener of themeListeners) {
     listener();
   }
@@ -149,10 +241,60 @@ function writeShield(next: boolean) {
   }
 }
 
+function getShieldIntroSnapshot(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return (
+      shieldIntroDismissedInMemory ||
+      window.localStorage.getItem(SHIELD_INTRO_STORAGE_KEY) === 'true'
+    );
+  } catch {
+    return shieldIntroDismissedInMemory;
+  }
+}
+
+function getServerShieldIntroSnapshot(): boolean {
+  return true;
+}
+
+function subscribeShieldIntro(callback: () => void): () => void {
+  shieldIntroListeners.add(callback);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === SHIELD_INTRO_STORAGE_KEY) {
+      callback();
+    }
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', handleStorage);
+  }
+  return () => {
+    shieldIntroListeners.delete(callback);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', handleStorage);
+    }
+  };
+}
+
+function writeShieldIntroDismissed() {
+  shieldIntroDismissedInMemory = true;
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(SHIELD_INTRO_STORAGE_KEY, 'true');
+    } catch {
+      // The in-memory flag still dismisses the introduction for this session.
+    }
+  }
+  for (const listener of shieldIntroListeners) {
+    listener();
+  }
+}
+
 let toastIdCounter = 0;
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname() ?? '/';
+  const [trackBackdropSlug, setTrackBackdropSlug] = useState<string>();
   const [isGlossaryOpen, setIsGlossaryOpen] = useState(false);
   const [highlightedTermId, setHighlightedTermId] = useState<string | null>(
     null
@@ -172,6 +314,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
     getServerShieldSnapshot
   );
 
+  const shieldIntroDismissed = useSyncExternalStore(
+    subscribeShieldIntro,
+    getShieldIntroSnapshot,
+    getServerShieldIntroSnapshot
+  );
+
   const progressStore = useSyncExternalStore(
     subscribeProgress,
     getProgressSnapshot,
@@ -184,7 +332,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    applyTheme(theme);
   }, [theme]);
 
   useEffect(() => {
@@ -211,13 +359,23 @@ export default function AppShell({ children }: { children: ReactNode }) {
     }, 3400);
   }, []);
 
+  const setBackdropTrackSlug = useCallback((slug: string) => {
+    startTransition(() => setTrackBackdropSlug(slug));
+  }, []);
+
   const contextValue = useMemo<AppShellContextValue>(
     () => ({
       spoilerShield,
       setSpoilerShield: (next: boolean) => writeShield(next),
       toggleSpoilerShield: () => writeShield(!spoilerShield),
+      shieldIntroDismissed,
+      dismissShieldIntro: writeShieldIntroDismissed,
+      setBackdropTrackSlug,
       theme,
-      toggleTheme: () => writeTheme(theme === 'dark' ? 'light' : 'dark'),
+      toggleTheme: () =>
+        writeTheme(
+          theme === 'system' ? 'dark' : theme === 'dark' ? 'light' : 'system'
+        ),
       openGlossaryDrawer: (termId?: string) => {
         setHighlightedTermId(termId ?? null);
         setIsGlossaryOpen(true);
@@ -225,8 +383,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
       openCommandSearch: () => setIsCommandOpen(true),
       showToast,
     }),
-    [spoilerShield, theme, showToast]
+    [spoilerShield, shieldIntroDismissed, theme, showToast, setBackdropTrackSlug]
   );
+  const pageBackdropVariant = getPageBackdropVariant(pathname);
+  const pageWorld = getPageWorld(pathname);
+  const isTrackRoute = pathname === '/tracks';
+  const backdropTrackSlug = isTrackRoute ? trackBackdropSlug : undefined;
+  const backdropKey = pageBackdropVariant
+    ? `${pageBackdropVariant}:${backdropTrackSlug ?? ''}`
+    : 'inactive';
 
   const handleCommandAction = (action: CommandSearchAction) => {
     if (action.type === 'node') {
@@ -244,10 +409,29 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <AppShellContext.Provider value={contextValue}>
-      <div className="bg-halftone flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text-primary)]">
+      <div
+        data-world={pageWorld}
+        className="world-canvas relative isolate flex min-h-screen flex-col text-[var(--text-primary)]"
+      >
+        <ViewTransition
+          key={backdropKey}
+          name="world-backdrop"
+          share="auto"
+          enter="auto"
+          default="none"
+        >
+          <PageBackdrop
+            variant={pageBackdropVariant ?? 'gotham'}
+            trackSlug={backdropTrackSlug}
+            active={pageBackdropVariant !== null}
+          />
+        </ViewTransition>
         <Navbar
           spoilerShield={spoilerShield}
           onToggleSpoilerShield={contextValue.toggleSpoilerShield}
+          showShieldIntro={!shieldIntroDismissed}
+          onSetSpoilerShield={contextValue.setSpoilerShield}
+          onDismissShieldIntro={contextValue.dismissShieldIntro}
           onOpenGlossaryDrawer={() => contextValue.openGlossaryDrawer()}
           onOpenCommandSearch={contextValue.openCommandSearch}
           theme={theme}
@@ -258,14 +442,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
         <main
           id="main-content"
-          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8"
+          className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-24 sm:px-6 lg:py-8 nav:pb-8"
         >
           {children}
         </main>
 
-        <Footer
-          onOpenGlossaryDrawer={() => contextValue.openGlossaryDrawer()}
-        />
+        <div className="relative z-10">
+          <Footer
+            onOpenGlossaryDrawer={() => contextValue.openGlossaryDrawer()}
+          />
+        </div>
 
         <CommandSearch
           isOpen={isCommandOpen}
@@ -291,7 +477,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 key={toast.id}
                 className={`pointer-events-auto flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-2xl transition-all motion-reduce:transition-none ${
                   toast.tone === 'gold'
-                    ? 'border-[var(--accent-gold)]/50 bg-[var(--surface)] text-[var(--accent-gold)]'
+                    ? 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]'
                     : toast.tone === 'success'
                       ? 'border-emerald-500/45 bg-[var(--surface)] text-emerald-400'
                       : 'border-[var(--accent-blue)]/45 bg-[var(--surface)] text-[var(--text-primary)]'
@@ -299,7 +485,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               >
                 <span className="inline-flex items-center gap-2">
                   {toast.tone === 'gold' ? (
-                    <Award className="h-4 w-4 shrink-0" />
+                    <Award className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
                   ) : toast.tone === 'success' ? (
                     <CheckCircle2 className="h-4 w-4 shrink-0" />
                   ) : (

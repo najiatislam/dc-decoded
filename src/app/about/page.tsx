@@ -24,7 +24,7 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       {/* Header */}
-      <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl sm:p-8">
+      <section className="world-title-glow rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl sm:p-8">
         <BrandLogo />
         <h1 className="font-display mt-5 text-4xl tracking-wide text-[var(--text-primary)] sm:text-5xl">
           About DC Decoded
@@ -37,7 +37,7 @@ export default function AboutPage() {
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-3.5">
-            <p className="font-mono text-2xl font-bold text-[var(--accent-blue)]">
+            <p className="font-numeric text-2xl font-bold text-[var(--accent-blue)]">
               {LORE_NODES.length}
             </p>
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
@@ -45,7 +45,7 @@ export default function AboutPage() {
             </p>
           </div>
           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-3.5">
-            <p className="font-mono text-2xl font-bold text-[var(--accent-gold)]">
+            <p className="font-numeric text-2xl font-bold text-[var(--text-primary)]">
               {CONNECTION_EDGES.length}
             </p>
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
@@ -53,7 +53,7 @@ export default function AboutPage() {
             </p>
           </div>
           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-3.5">
-            <p className="font-mono text-2xl font-bold text-emerald-400">
+            <p className="font-numeric text-2xl font-bold text-emerald-400">
               {LEARNING_TRACKS.length}
             </p>
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
@@ -61,7 +61,7 @@ export default function AboutPage() {
             </p>
           </div>
           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-3.5">
-            <p className="font-mono text-2xl font-bold text-violet-400">
+            <p className="font-numeric text-2xl font-bold text-violet-400">
               {GLOSSARY_TERMS.length}
             </p>
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
@@ -75,7 +75,7 @@ export default function AboutPage() {
       <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
           <h2 className="inline-flex items-center gap-2 text-sm font-bold tracking-wider text-[var(--text-primary)] uppercase">
-            <Sparkles className="h-4 w-4 text-[var(--accent-gold)]" />
+            <Sparkles className="h-4 w-4 text-[var(--text-secondary)]" />
             <span>Credits &amp; Architecture</span>
           </h2>
           <p className="mt-3 text-xs leading-relaxed text-[var(--text-muted)] sm:text-sm">
@@ -105,7 +105,7 @@ export default function AboutPage() {
           <p className="mt-3 text-xs leading-relaxed text-[var(--text-muted)] sm:text-sm">
             DC Decoded requires no account, sets no advertising or analytics
             cookies, and sends zero personal data to external servers. Your
-            preferences—theme (<code className="font-mono">dc-decoded-theme</code>),
+            preferences—theme (<code className="font-mono">dc-decoded-theme-v1</code>),
             Spoiler Shield state (<code className="font-mono">dc-decoded-spoiler-shield</code>),
             reading track checklist (<code className="font-mono">dc-decoded-progress</code>),
             and bookmarks (<code className="font-mono">dc-decoded-bookmarks</code>)—are
@@ -148,8 +148,8 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4">
-            <h3 className="inline-flex items-center gap-1.5 font-bold text-amber-300">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
+            <h3 className="inline-flex items-center gap-1.5 font-bold text-[var(--text-secondary)]">
               <ShieldCheck className="h-4 w-4" />
               <span>Unofficial Fan Project Disclaimer</span>
             </h3>
@@ -165,7 +165,7 @@ export default function AboutPage() {
         <div className="mt-6 flex flex-wrap gap-3 border-t border-[var(--border)] pt-5">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-blue)]/50 bg-[var(--accent-blue)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-gold-fill)] bg-[var(--accent-gold-fill)] px-4 py-2 text-xs font-semibold text-[var(--bg)] hover:opacity-90"
           >
             <span>Open Guides Hub</span>
             <ArrowRight className="h-3.5 w-3.5" />

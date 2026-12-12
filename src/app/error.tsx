@@ -23,7 +23,7 @@ export default function ErrorPage({
           <BrandLogo showTagline={false} />
         </div>
 
-        <div className="mx-auto mt-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-500/35 bg-amber-500/15 text-amber-400">
+        <div className="mx-auto mt-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]">
           <AlertTriangle className="h-6 w-6" />
         </div>
 
@@ -46,7 +46,7 @@ export default function ErrorPage({
           <button
             type="button"
             onClick={reset}
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--accent-blue)]/50 bg-[var(--accent-blue)] px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--accent-gold-fill)] bg-[var(--accent-gold-fill)] px-5 py-2.5 text-sm font-semibold text-[var(--bg)] transition-opacity hover:opacity-90"
           >
             <RotateCcw className="h-4 w-4" />
             <span>Try Again</span>

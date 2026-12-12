@@ -52,7 +52,7 @@ export default function HomePage() {
 
       {selectedNode && (
         <div
-          className="fixed inset-0 z-40 flex justify-end bg-black/75 backdrop-blur-xs"
+          className="fixed inset-x-0 top-[var(--header-height)] bottom-[var(--mobile-nav-height)] z-40 flex justify-end bg-black/75 backdrop-blur-xs nav:bottom-0"
           role="dialog"
           aria-modal="true"
           aria-label={`Lore details for ${selectedNode.title}`}
@@ -61,7 +61,7 @@ export default function HomePage() {
             type="button"
             aria-label="Close lore inspector drawer"
             onClick={() => setSelectedNodeId(null)}
-            className="fixed inset-0 cursor-default"
+            className="absolute inset-0 cursor-default"
           />
           <div className="relative z-10 h-full w-full max-w-xl overflow-y-auto border-l border-[var(--border)] bg-[var(--bg)] p-4 shadow-2xl sm:p-5">
             <NodeInspector

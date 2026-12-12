@@ -57,28 +57,28 @@ const FIDELITY_HEAT_CELLS: Record<
   { bg: string; badge: string; label: string }
 > = {
   5: {
-    bg: 'bg-emerald-500/12 border-emerald-500/35',
-    badge: 'text-emerald-300',
+    bg: 'bg-[var(--heat-5-bg)] border-[var(--heat-5-border)]',
+    badge: 'text-slate-200',
     label: '5/5 Beat-for-Beat',
   },
   4: {
-    bg: 'bg-teal-500/12 border-teal-500/35',
-    badge: 'text-teal-300',
+    bg: 'bg-[var(--heat-4-bg)] border-[var(--heat-4-border)]',
+    badge: 'text-slate-300',
     label: '4/5 High Fidelity',
   },
   3: {
-    bg: 'bg-sky-500/12 border-sky-500/35',
-    badge: 'text-sky-300',
+    bg: 'bg-[var(--heat-3-bg)] border-[var(--heat-3-border)]',
+    badge: 'text-slate-300',
     label: '3/5 Balanced Adaptation',
   },
   2: {
-    bg: 'bg-amber-500/12 border-amber-500/35',
-    badge: 'text-amber-300',
+    bg: 'bg-[var(--heat-2-bg)] border-[var(--heat-2-border)]',
+    badge: 'text-slate-400',
     label: '2/5 Loose Remix',
   },
   1: {
-    bg: 'bg-rose-500/12 border-rose-500/35',
-    badge: 'text-rose-300',
+    bg: 'bg-[var(--heat-1-bg)] border-[var(--heat-1-border)]',
+    badge: 'text-slate-400',
     label: '1/5 Multiversal Hinge',
   },
 };
@@ -183,7 +183,7 @@ export default function ComparisonMatrix({
 
   if (!activeEntry) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#1E293B] bg-[#111827] p-8 text-center text-sm text-slate-400">
+      <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-8 text-center text-sm text-slate-400">
         No comic-to-screen adaptation comparisons found in the lore graph.
       </div>
     );
@@ -219,10 +219,10 @@ export default function ComparisonMatrix({
   return (
     <div className="space-y-6">
       {/* Header, Comic Selector & Medium/Fidelity Filters */}
-      <section className="rounded-2xl border border-[#1E293B] bg-[#111827] p-4 sm:p-6">
+      <section className="world-title-glow rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-amber-500/15 text-amber-300">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]">
               <GitCompareArrows className="h-5 w-5" />
             </div>
             <div>
@@ -256,7 +256,7 @@ export default function ComparisonMatrix({
         </div>
 
         {/* Comic Selector Pills */}
-        <div className="mt-5 border-t border-[#1E293B] pt-4">
+        <div className="mt-5 border-t border-[var(--border)] pt-4">
           <p className="mb-2.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
             Select Source Comic Arc
           </p>
@@ -271,15 +271,15 @@ export default function ComparisonMatrix({
                   className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-all ${
                     isSelected
                       ? 'border-sky-400/70 bg-sky-500/15 text-sky-200 shadow-sm ring-1 ring-sky-500/30'
-                      : 'border-[#1E293B] bg-[#090D16] text-slate-300 hover:border-slate-600 hover:text-white'
+                      : 'border-[var(--border)] bg-[var(--surface-subtle)] text-slate-300 hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <BookOpen className="h-3.5 w-3.5 shrink-0 text-sky-400" />
                   <span>{entry.comic.title}</span>
-                  <span className="font-mono text-[11px] text-slate-400">
+                  <span className="font-numeric text-[11px] text-slate-400">
                     ({entry.comic.year})
                   </span>
-                  <span className="rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
+                  <span className="rounded-md bg-[var(--surface-raised)] px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
                     {entry.adaptations.length}
                   </span>
                 </button>
@@ -289,7 +289,7 @@ export default function ComparisonMatrix({
         </div>
 
         {/* Medium & Fidelity Filters + Diff Legend */}
-        <div className="mt-4 flex flex-col gap-3 border-t border-[#1E293B] pt-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mt-4 flex flex-col gap-3 border-t border-[var(--border)] pt-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               {SCREEN_MEDIUM_FILTERS.map((med) => (
@@ -300,7 +300,7 @@ export default function ComparisonMatrix({
                   className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     mediumFilter === med
                       ? 'border-sky-400/60 bg-sky-500/15 text-sky-200'
-                      : 'border-[#1E293B] bg-[#090D16] text-slate-400 hover:text-slate-200'
+                      : 'border-[var(--border)] bg-[var(--surface-subtle)] text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   {med === 'All' ? 'All Screen Mediums' : med}
@@ -310,7 +310,7 @@ export default function ComparisonMatrix({
 
             <span
               aria-hidden="true"
-              className="hidden h-4 w-px bg-[#1E293B] sm:inline-block"
+              className="hidden h-4 w-px bg-[var(--border)] sm:inline-block"
             />
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -329,7 +329,7 @@ export default function ComparisonMatrix({
                   className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     fidelityFilter === item.id
                       ? 'border-[var(--accent-gold)]/60 bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]'
-                      : 'border-[#1E293B] bg-[#090D16] text-slate-400 hover:text-slate-200'
+                      : 'border-[var(--border)] bg-[var(--surface-subtle)] text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   {item.label}
@@ -345,10 +345,10 @@ export default function ComparisonMatrix({
             <span className="inline-flex items-center gap-1 text-sky-300">
               <strong className="font-mono">~</strong> Adapted
             </span>
-            <span className="inline-flex items-center gap-1 text-amber-400">
+            <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
               <strong className="font-mono">✗</strong> Changed
             </span>
-            <span className="font-mono text-slate-300">
+            <span className="font-numeric text-slate-300">
               ({filteredAdaptations.length}/{adaptations.length} shown)
             </span>
           </div>
@@ -356,7 +356,7 @@ export default function ComparisonMatrix({
       </section>
 
       {filteredAdaptations.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#1E293B] bg-[#111827] p-8 text-center">
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-8 text-center">
           <p className="text-sm font-semibold text-slate-200">
             No adaptations match the selected medium or fidelity filter
           </p>
@@ -378,7 +378,7 @@ export default function ComparisonMatrix({
           {/* =============================================================== */}
           <section
             aria-label="Desktop side-by-side comparison table"
-            className="hidden overflow-auto rounded-2xl border border-[#1E293B] bg-[#0B101B] shadow-xl md:block md:max-h-[78vh]"
+            className="hidden overflow-auto rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] shadow-xl md:block md:max-h-[78vh]"
           >
             <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left">
               <thead>
@@ -386,14 +386,14 @@ export default function ComparisonMatrix({
                   {/* Top-Left Sticky Corner Cell */}
                   <th
                     scope="col"
-                    className="sticky top-0 left-0 z-30 w-[300px] min-w-[280px] border-r border-b border-[#1E293B] bg-[#0F172A] p-4 align-top"
+                    className="sticky top-0 left-0 z-30 w-[300px] min-w-[280px] border-r border-b border-[var(--border)] bg-[var(--surface-raised)] p-4 align-top"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-sky-300 uppercase">
                         <BookOpen className="h-3 w-3" />
                         Source Comic
                       </span>
-                      <span className="font-mono text-xs font-bold text-slate-300">
+                      <span className="font-numeric text-xs font-bold text-slate-300">
                         {comic.year}
                       </span>
                     </div>
@@ -414,7 +414,7 @@ export default function ComparisonMatrix({
                       </button>
                       <Link
                         href={`/node/${comic.id}`}
-                        className="inline-flex items-center rounded-lg border border-[#1E293B] bg-[#090D16] px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:border-slate-600"
+                        className="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:border-[var(--border-hover)]"
                       >
                         Lore Page
                       </Link>
@@ -430,7 +430,7 @@ export default function ComparisonMatrix({
                       <th
                         key={edge.id}
                         scope="col"
-                        className="sticky top-0 z-20 min-w-[290px] border-r border-b border-[#1E293B] bg-[#111827] p-4 align-top last:border-r-0"
+                        className="sticky top-0 z-20 min-w-[290px] border-r border-b border-[var(--border)] bg-[var(--surface)] p-4 align-top last:border-r-0"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span
@@ -438,11 +438,11 @@ export default function ComparisonMatrix({
                           >
                             <ScreenMediumIcon
                               medium={screenNode.medium}
-                              className="h-3 w-3"
+                              className={`h-3 w-3 ${mediumStyle.icon}`}
                             />
                             <span>{screenNode.medium}</span>
                           </span>
-                          <span className="font-mono text-xs font-bold text-slate-400">
+                          <span className="font-numeric text-xs font-bold text-slate-400">
                             {screenNode.year}
                           </span>
                         </div>
@@ -452,7 +452,7 @@ export default function ComparisonMatrix({
                         </h2>
 
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          <span className="rounded border border-[#1E293B] bg-[#090D16] px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                          <span className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[10px] font-medium text-slate-300">
                             {screenNode.universe}
                           </span>
                           <span
@@ -468,14 +468,14 @@ export default function ComparisonMatrix({
                             onClick={() =>
                               onSelectNodeInExplorer(screenNode.id)
                             }
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#1E293B] bg-[#090D16] px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-sky-500/50 hover:text-sky-300"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-sky-500/50 hover:text-sky-300"
                           >
                             <span>Open in Explorer</span>
                             <ArrowRight className="h-3 w-3 text-sky-400" />
                           </button>
                           <Link
                             href={`/node/${screenNode.id}`}
-                            className="inline-flex items-center rounded-lg border border-[#1E293B] bg-[#090D16] px-2.5 py-1 text-[11px] font-semibold text-slate-400 hover:text-slate-200"
+                            className="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] font-semibold text-slate-400 hover:text-slate-200"
                           >
                             Lore Page
                           </Link>
@@ -491,7 +491,7 @@ export default function ComparisonMatrix({
                 <tr>
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 border-r border-b border-[#1E293B] bg-[#0F172A] p-4 align-top font-normal"
+                    className="sticky left-0 z-10 border-r border-b border-[var(--border)] bg-[var(--surface-raised)] p-4 align-top font-normal"
                   >
                     <p className="text-[11px] font-bold tracking-wider text-sky-400 uppercase">
                       Source Premise &amp; Cast
@@ -503,7 +503,7 @@ export default function ComparisonMatrix({
                       {comic.keyCharacters.slice(0, 5).map((char) => (
                         <span
                           key={char}
-                          className="rounded border border-[#1E293B] bg-[#090D16] px-1.5 py-0.5 text-[10px] text-slate-300"
+                          className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] text-slate-300"
                         >
                           {char}
                         </span>
@@ -517,12 +517,12 @@ export default function ComparisonMatrix({
                     return (
                       <td
                         key={`${edge.id}-fidelity`}
-                        className="border-r border-b border-[#1E293B] p-4 align-top last:border-r-0"
+                        className="border-r border-b border-[var(--border)] p-4 align-top last:border-r-0"
                       >
                         <div className={`rounded-xl border p-3.5 ${heat.bg}`}>
                           <div className="flex items-center justify-between gap-2">
                             <span
-                              className={`font-mono text-xs font-extrabold ${heat.badge}`}
+                              className={`font-numeric text-xs font-extrabold ${heat.badge}`}
                             >
                               {heat.label}
                             </span>
@@ -533,7 +533,7 @@ export default function ComparisonMatrix({
                                   className={`h-2 w-2 rounded-full ${
                                     dot <= edge.fidelityScore
                                       ? 'bg-current ' + heat.badge
-                                      : 'bg-slate-700'
+                                      : 'bg-[var(--border-hover)]'
                                   }`}
                                 />
                               ))}
@@ -556,7 +556,7 @@ export default function ComparisonMatrix({
                 <tr>
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 border-r border-b border-[#1E293B] bg-[#0F172A] p-4 align-top font-normal"
+                    className="sticky left-0 z-10 border-r border-b border-[var(--border)] bg-[var(--surface-raised)] p-4 align-top font-normal"
                   >
                     <p className="text-[11px] font-bold tracking-wider text-slate-300 uppercase">
                       Page-to-Screen Diffs
@@ -572,7 +572,7 @@ export default function ComparisonMatrix({
                     return (
                       <td
                         key={`${edge.id}-diffs`}
-                        className="border-r border-b border-[#1E293B] p-4 align-top last:border-r-0"
+                        className="border-r border-b border-[var(--border)] p-4 align-top last:border-r-0"
                       >
                         <div className="space-y-3">
                           {/* ✓ Kept */}
@@ -597,7 +597,7 @@ export default function ComparisonMatrix({
 
                           {/* ✗ Changed */}
                           <div>
-                            <p className="text-[10px] font-bold tracking-wider text-amber-400 uppercase">
+                            <p className="text-[10px] font-bold tracking-wider text-[var(--text-secondary)] uppercase">
                               Changed on Screen
                             </p>
                             <ul className="mt-1.5 space-y-1.5">
@@ -616,7 +616,7 @@ export default function ComparisonMatrix({
                           </div>
 
                           {/* ~ Adapted + Expandable Detailed Notes */}
-                          <div className="rounded-xl border border-[#1E293B] bg-[#090D16] p-3">
+                          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
                             <button
                               type="button"
                               onClick={() => toggleNotes(edge.id)}
@@ -640,7 +640,7 @@ export default function ComparisonMatrix({
                             </button>
 
                             {isExpanded && (
-                              <div className="mt-2.5 space-y-2 border-t border-[#1E293B] pt-2.5 text-xs leading-relaxed text-slate-300">
+                              <div className="mt-2.5 space-y-2 border-t border-[var(--border)] pt-2.5 text-xs leading-relaxed text-slate-300">
                                 <p>{screenNode.deepLoreBreakdown}</p>
                                 <p className="text-[11px] text-slate-400">
                                   <strong className="text-slate-200">
@@ -661,7 +661,7 @@ export default function ComparisonMatrix({
                 <tr>
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 border-r border-[#1E293B] bg-[#0F172A] p-4 align-top font-normal"
+                    className="sticky left-0 z-10 border-r border-[var(--border)] bg-[var(--surface-raised)] p-4 align-top font-normal"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-rose-300 uppercase">
@@ -704,7 +704,7 @@ export default function ComparisonMatrix({
                     return (
                       <td
                         key={`${edge.id}-ending`}
-                        className="border-r border-[#1E293B] p-4 align-top last:border-r-0"
+                        className="border-r border-[var(--border)] p-4 align-top last:border-r-0"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider text-rose-300 uppercase">
@@ -752,13 +752,13 @@ export default function ComparisonMatrix({
             className="space-y-4 md:hidden"
           >
             {/* Stacked Source Comic Card */}
-            <article className="rounded-2xl border border-sky-500/45 bg-[#111827] p-4 shadow-lg">
+            <article className="rounded-2xl border border-sky-500/45 bg-[var(--surface)] p-4 shadow-lg">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-300 uppercase">
                   <BookOpen className="h-3 w-3" />
                   Original Source Comic
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-slate-300">
+                <span className="inline-flex items-center gap-1 font-numeric text-xs font-bold text-slate-300">
                   <Calendar className="h-3.5 w-3.5 text-slate-400" />
                   {comic.year}
                 </span>
@@ -780,7 +780,7 @@ export default function ComparisonMatrix({
                 {comic.keyCharacters.slice(0, 4).map((char) => (
                   <span
                     key={char}
-                    className="rounded border border-[#1E293B] bg-[#090D16] px-2 py-0.5 text-[10px] text-slate-300"
+                    className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[10px] text-slate-300"
                   >
                     {char}
                   </span>
@@ -836,7 +836,7 @@ export default function ComparisonMatrix({
               return (
                 <article
                   key={edge.id}
-                  className="rounded-2xl border border-[#1E293B] bg-[#111827] p-4 shadow-lg"
+                  className="surface-card rounded-2xl p-4 shadow-lg"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
@@ -844,11 +844,11 @@ export default function ComparisonMatrix({
                     >
                       <ScreenMediumIcon
                         medium={screenNode.medium}
-                        className="h-3 w-3"
+                        className={`h-3 w-3 ${mediumStyle.icon}`}
                       />
                       <span>{screenNode.medium}</span>
                     </span>
-                    <span className="font-mono text-xs font-semibold text-slate-400">
+                    <span className="font-numeric text-xs font-semibold text-slate-400">
                       {screenNode.year}
                     </span>
                   </div>
@@ -858,7 +858,7 @@ export default function ComparisonMatrix({
                   </h3>
 
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    <span className="rounded border border-[#1E293B] bg-[#090D16] px-2 py-0.5 text-[10px] text-slate-300">
+                    <span className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[10px] text-slate-300">
                       {screenNode.universe}
                     </span>
                     <span
@@ -877,7 +877,7 @@ export default function ComparisonMatrix({
                   <div className={`mt-3 rounded-xl border p-3 ${heat.bg}`}>
                     <div className="flex items-center justify-between">
                       <span
-                        className={`font-mono text-xs font-bold ${heat.badge}`}
+                        className={`font-numeric text-xs font-bold ${heat.badge}`}
                       >
                         {heat.label}
                       </span>
@@ -888,7 +888,7 @@ export default function ComparisonMatrix({
                             className={`h-2 w-2 rounded-full ${
                               dot <= edge.fidelityScore
                                 ? 'bg-current ' + heat.badge
-                                : 'bg-slate-700'
+                                : 'bg-[var(--border-hover)]'
                             }`}
                           />
                         ))}
@@ -923,7 +923,7 @@ export default function ComparisonMatrix({
                       ))}
                     </ul>
 
-                    <div className="rounded-xl border border-[#1E293B] bg-[#090D16] p-3">
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
                       <button
                         type="button"
                         onClick={() => toggleNotes(edge.id)}
@@ -947,7 +947,7 @@ export default function ComparisonMatrix({
                       </button>
 
                       {isExpanded && (
-                        <p className="mt-2 border-t border-[#1E293B] pt-2 text-xs leading-relaxed text-slate-300">
+                        <p className="mt-2 border-t border-[var(--border)] pt-2 text-xs leading-relaxed text-slate-300">
                           {screenNode.deepLoreBreakdown}
                         </p>
                       )}
@@ -958,7 +958,7 @@ export default function ComparisonMatrix({
                     <button
                       type="button"
                       onClick={() => onSelectNodeInExplorer(screenNode.id)}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#090D16] px-3 py-2 text-xs font-semibold text-slate-200"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-slate-200"
                     >
                       <span>Open in Explorer</span>
                       <ArrowRight className="h-3.5 w-3.5 text-sky-400" />

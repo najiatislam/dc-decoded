@@ -66,7 +66,7 @@ export default function GlossaryDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end"
+      className="fixed inset-x-0 top-[var(--header-height)] bottom-[var(--mobile-nav-height)] z-40 flex justify-end nav:bottom-0"
       role="dialog"
       aria-modal="true"
       aria-label="DC Lore Glossary"
@@ -76,13 +76,13 @@ export default function GlossaryDrawer({
         type="button"
         aria-label="Close glossary drawer"
         onClick={onClose}
-        className="fixed inset-0 bg-black/70 backdrop-blur-xs transition-opacity"
+        className="absolute inset-0 bg-black/70 backdrop-blur-xs transition-opacity"
       />
 
       {/* Slide-over Panel */}
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#1E293B] bg-[#090D16] shadow-2xl">
+      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[var(--border)] bg-[var(--surface-subtle)] shadow-2xl">
         {/* Drawer Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#1E293B] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/15 text-sky-300">
               <BookOpen className="h-4 w-4" />
@@ -101,14 +101,14 @@ export default function GlossaryDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close glossary"
-            className="rounded-lg border border-[#1E293B] bg-[#111827] p-1.5 text-slate-400 transition-colors hover:border-slate-600 hover:text-slate-100"
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1.5 text-slate-400 transition-colors hover:border-[var(--border-hover)] hover:text-slate-100"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Live Search */}
-        <div className="border-b border-[#1E293B] px-5 py-3">
+        <div className="border-b border-[var(--border)] px-5 py-3">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -116,7 +116,7 @@ export default function GlossaryDrawer({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search terms (e.g. Crisis, Multiverse, DCAU)..."
-              className="w-full rounded-xl border border-[#1E293B] bg-[#111827] py-2 pr-9 pl-9 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500/50 focus:ring-1 focus:ring-sky-500/40 focus:outline-none"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pr-9 pl-9 text-sm text-slate-100 placeholder-slate-500 focus:border-[var(--accent-gold)] focus:ring-1 focus:ring-[var(--accent-gold)]/40 focus:outline-none"
             />
             {searchQuery && (
               <button
@@ -148,7 +148,7 @@ export default function GlossaryDrawer({
         {/* Terms List */}
         <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
           {filteredTerms.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#1E293B] bg-[#111827]/60 p-6 text-center">
+            <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-6 text-center">
               <p className="text-sm font-medium text-slate-300">
                 No matching glossary terms
               </p>
@@ -181,7 +181,7 @@ export default function GlossaryDrawer({
                   className={`cursor-pointer rounded-xl border p-4 transition-all ${
                     isHighlighted
                       ? 'border-sky-400/70 bg-sky-500/10 ring-2 ring-sky-500/30'
-                      : 'border-[#1E293B] bg-[#111827] hover:border-slate-700'
+                      : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -200,8 +200,8 @@ export default function GlossaryDrawer({
                     {item.shortDefinition}
                   </p>
 
-                  <div className="mt-3 rounded-lg border border-slate-800 bg-[#090D16]/70 p-2.5">
-                    <p className="text-[11px] font-semibold tracking-wide text-amber-300/90 uppercase">
+                  <div className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5">
+                    <p className="text-[11px] font-semibold tracking-wide text-slate-300 uppercase">
                       Why it matters for beginners
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-slate-400">

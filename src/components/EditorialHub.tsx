@@ -7,23 +7,20 @@ import {
   type FormEvent,
 } from 'react';
 import Link from 'next/link';
+import HeroArt from '@/components/HeroArt';
 import {
   ArrowRight,
   BookOpen,
   ChevronRight,
   Compass,
-  Eye,
   Film,
   Home,
   Layers,
-  Lock,
   Play,
   Search,
-  ShieldCheck,
   Shuffle,
   Sparkles,
   Users,
-  X,
 } from 'lucide-react';
 import { useAppShell } from '@/components/AppShell';
 import LoreCard, { getNodeFidelityBadge } from '@/components/LoreCard';
@@ -64,7 +61,6 @@ interface EditorialHubProps {
 }
 
 const TOUR_STORAGE_KEY = 'dc-decoded-tour-dismissed';
-const SPOILER_PROMPT_STORAGE_KEY = 'dc-decoded-spoiler-prompt-done';
 const onboardingListeners = new Set<() => void>();
 
 function readBoolStorage(key: string): boolean {
@@ -79,11 +75,7 @@ function readBoolStorage(key: string): boolean {
 function subscribeOnboarding(callback: () => void): () => void {
   onboardingListeners.add(callback);
   const handleStorage = (event: StorageEvent) => {
-    if (
-      event.key === null ||
-      event.key === TOUR_STORAGE_KEY ||
-      event.key === SPOILER_PROMPT_STORAGE_KEY
-    ) {
+    if (event.key === null || event.key === TOUR_STORAGE_KEY) {
       callback();
     }
   };
@@ -197,9 +189,9 @@ const PORTAL_CARDS: Array<{
       'Arrowverse',
       'Elseworlds',
     ],
-    accentBorder: 'hover:border-amber-400/60',
-    accentBg: 'border-amber-500/35 bg-amber-500/15 text-amber-300',
-    accentText: 'text-amber-300',
+    accentBorder: 'hover:border-[var(--border-hover)]',
+    accentBg: 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]',
+    accentText: 'text-[var(--text-secondary)]',
   },
   {
     id: 'comics',
@@ -212,9 +204,9 @@ const PORTAL_CARDS: Array<{
       'Origins & Noir',
       'Deconstruction & Elseworlds',
     ],
-    accentBorder: 'hover:border-sky-400/60',
-    accentBg: 'border-sky-500/35 bg-sky-500/15 text-sky-300',
-    accentText: 'text-sky-300',
+    accentBorder: 'hover:border-[var(--border-hover)]',
+    accentBg: 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]',
+    accentText: 'text-[var(--text-secondary)]',
   },
   {
     id: 'characters',
@@ -223,9 +215,9 @@ const PORTAL_CARDS: Array<{
     description:
       'Follow curated character reading-and-watch shelves tracing Batman, Superman & Supergirl, and The Flash from page to screen.',
     highlights: ['Batman', 'Superman & Supergirl', 'The Flash'],
-    accentBorder: 'hover:border-emerald-400/60',
-    accentBg: 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300',
-    accentText: 'text-emerald-300',
+    accentBorder: 'hover:border-[var(--border-hover)]',
+    accentBg: 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]',
+    accentText: 'text-[var(--text-secondary)]',
   },
 ];
 
@@ -246,103 +238,12 @@ function PortalIcon({
   }
 }
 
-function MultiverseHeroArt() {
-  return (
-    <svg
-      viewBox="0 0 360 280"
-      fill="none"
-      aria-hidden="true"
-      className="h-auto w-full max-w-[340px] select-none"
-    >
-      <defs>
-        <radialGradient id="portalGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#2563EB" stopOpacity="0.35" />
-          <stop offset="65%" stopColor="#EAB308" stopOpacity="0.12" />
-          <stop offset="100%" stopColor="#2563EB" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      {/* Multiverse glow */}
-      <circle cx="180" cy="140" r="128" fill="url(#portalGlow)" />
-
-      {/* Concentric Multiverse Orbital Rings */}
-      <circle
-        cx="180"
-        cy="140"
-        r="110"
-        stroke="#2563EB"
-        strokeOpacity="0.45"
-        strokeWidth="1.5"
-        strokeDasharray="10 6"
-      />
-      <circle
-        cx="180"
-        cy="140"
-        r="82"
-        stroke="#EAB308"
-        strokeOpacity="0.55"
-        strokeWidth="1.5"
-        strokeDasharray="18 5"
-      />
-      <ellipse
-        cx="180"
-        cy="140"
-        rx="126"
-        ry="42"
-        transform="rotate(-20 180 140)"
-        stroke="#10B981"
-        strokeOpacity="0.45"
-        strokeWidth="1.5"
-      />
-
-      {/* Abstract Gotham / Metropolis Geometric Skyline Silhouettes */}
-      <path
-        d="M52 222V165H76V138H96V222H52Z"
-        fill="#1E293B"
-        fillOpacity="0.85"
-      />
-      <path
-        d="M254 222V148H278V122H302V222H254Z"
-        fill="#1E293B"
-        fillOpacity="0.85"
-      />
-
-      {/* Original Abstract Hero Cape & Crest Silhouette (Zero copyrighted emblems) */}
-      <path
-        d="M180 54L154 114L114 214L180 192L246 214L206 114L180 54Z"
-        fill="#0F172A"
-        stroke="#2563EB"
-        strokeWidth="2"
-      />
-      <circle cx="180" cy="70" r="14" fill="#EAB308" fillOpacity="0.9" />
-      <path
-        d="M150 112C162 128 198 128 210 112L232 198L180 180L128 198L150 112Z"
-        fill="#2563EB"
-        fillOpacity="0.28"
-      />
-
-      {/* Speed-Arc & Cosmic Nodes */}
-      <path
-        d="M84 94L138 112L116 130L156 146"
-        stroke="#EAB308"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="84" cy="94" r="4" fill="#EAB308" />
-      <circle cx="276" cy="92" r="5" fill="#8B5CF6" />
-      <circle cx="102" cy="196" r="4.5" fill="#10B981" />
-      <circle cx="260" cy="186" r="4" fill="#38BDF8" />
-    </svg>
-  );
-}
-
 export default function EditorialHub({
   selectedNodeId,
   onSelectNode,
   onQuickSearchToExplorer,
 }: EditorialHubProps) {
-  const { spoilerShield, setSpoilerShield, showToast } = useAppShell();
+  const { showToast, shieldIntroDismissed } = useAppShell();
   const [activePortal, setActivePortal] = useState<PortalId | null>(null);
   const [activeSubGuideId, setActiveSubGuideId] = useState<string>('');
   const [quickQuery, setQuickQuery] = useState('');
@@ -352,12 +253,6 @@ export default function EditorialHub({
   const isTourDismissed = useSyncExternalStore(
     subscribeOnboarding,
     () => readBoolStorage(TOUR_STORAGE_KEY),
-    () => true
-  );
-
-  const isSpoilerPromptDone = useSyncExternalStore(
-    subscribeOnboarding,
-    () => readBoolStorage(SPOILER_PROMPT_STORAGE_KEY),
     () => true
   );
 
@@ -785,7 +680,7 @@ export default function EditorialHub({
     return (
       <div className="space-y-6">
         {/* Sticky Breadcrumb Bar */}
-        <div className="sticky top-[68px] z-20 rounded-2xl border border-[#1E293B] bg-[#090D16]/95 px-4 py-3 shadow-lg backdrop-blur-md">
+        <div className="sticky top-[var(--header-height)] z-20 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 shadow-lg backdrop-blur-md">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <nav
               aria-label="Guide breadcrumb"
@@ -794,7 +689,7 @@ export default function EditorialHub({
               <button
                 type="button"
                 onClick={() => setActivePortal(null)}
-                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-slate-300 transition-colors hover:bg-slate-800 hover:text-sky-300"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-slate-300 transition-colors hover:bg-[var(--surface-raised)] hover:text-sky-300"
               >
                 <Home className="h-3.5 w-3.5 text-sky-400" />
                 <span>Home</span>
@@ -807,7 +702,7 @@ export default function EditorialHub({
                 onClick={() =>
                   setActiveSubGuideId(activePortalGuides[0]?.id ?? '')
                 }
-                className="rounded-lg px-2 py-1 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+                className="rounded-lg px-2 py-1 text-slate-300 transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
               >
                 {activePortalMeta.title}
               </button>
@@ -822,7 +717,7 @@ export default function EditorialHub({
             <button
               type="button"
               onClick={() => setActivePortal(null)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#111827] px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]"
             >
               <Layers className="h-3.5 w-3.5 text-sky-400" />
               <span>All Portals</span>
@@ -831,17 +726,17 @@ export default function EditorialHub({
         </div>
 
         {/* Sub-Guide Selector & Editorial Intro */}
-        <section className="rounded-2xl border border-[#1E293B] bg-[#111827] p-5 sm:p-6">
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${activePortalMeta.accentBg}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${activePortalMeta.accentBg}`}
                 >
                   <PortalIcon portalId={activePortal} className="h-3 w-3" />
                   <span>{activePortalMeta.title}</span>
                 </span>
-                <span className="rounded-full border border-[#1E293B] bg-[#090D16] px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+                <span className="rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-xs font-medium text-slate-300">
                   {activeSubGuide.badge}
                 </span>
               </div>
@@ -854,7 +749,7 @@ export default function EditorialHub({
               </p>
             </div>
 
-            <div className="shrink-0 rounded-xl border border-[#1E293B] bg-[#090D16] px-4 py-2.5 text-xs text-slate-300">
+            <div className="shrink-0 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5 text-xs text-slate-300">
               <span className="font-semibold text-sky-300">
                 {activeSubGuide.shelves.length}
               </span>{' '}
@@ -862,7 +757,7 @@ export default function EditorialHub({
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2 border-t border-[#1E293B] pt-4">
+          <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--border)] pt-4">
             {activePortalGuides.map((guide) => {
               const isSelected = guide.id === activeSubGuide.id;
               return (
@@ -874,7 +769,7 @@ export default function EditorialHub({
                   className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${
                     isSelected
                       ? 'border-sky-400/70 bg-sky-500/15 text-sky-200 ring-1 ring-sky-500/35'
-                      : 'border-[#1E293B] bg-[#090D16] text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                      : 'border-[var(--border)] bg-[var(--surface-subtle)] text-slate-400 hover:border-[var(--border-hover)] hover:text-slate-200'
                   }`}
                 >
                   {guide.label}
@@ -889,11 +784,11 @@ export default function EditorialHub({
           {activeSubGuide.shelves.map((shelf) => (
             <section
               key={shelf.partLabel + shelf.title}
-              className="rounded-2xl border border-[#1E293B] bg-[#0C1220] p-5 sm:p-6"
+              className="rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-5 sm:p-6"
             >
-              <div className="mb-5 flex flex-col gap-2 border-b border-[#1E293B] pb-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="mb-5 flex flex-col gap-2 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/10 px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wider text-sky-300 uppercase">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-0.5 font-numeric text-xs font-bold tracking-wider text-[var(--text-secondary)] uppercase">
                     {shelf.partLabel}
                   </span>
                   <h3 className="mt-2 text-lg font-bold tracking-tight text-slate-100 sm:text-xl">
@@ -903,7 +798,7 @@ export default function EditorialHub({
                     {shelf.description}
                   </p>
                 </div>
-                <span className="shrink-0 font-mono text-xs text-slate-400">
+                <span className="shrink-0 font-numeric text-xs text-slate-400">
                   {shelf.nodes.length}{' '}
                   {shelf.nodes.length === 1 ? 'entry' : 'entries'}
                 </span>
@@ -940,72 +835,8 @@ export default function EditorialHub({
   // =========================================================================
   return (
     <div className="space-y-8">
-      {/* Initial Spoiler Shield Prompt Banner */}
-      {!isSpoilerPromptDone && (
-        <section
-          aria-label="Initial spoiler shield preference"
-          className="rounded-2xl border border-emerald-500/35 bg-emerald-950/20 p-4 shadow-lg"
-        >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-300">
-                <ShieldCheck className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-xs font-bold text-slate-100 sm:text-sm">
-                  Spoiler Shield is currently{' '}
-                  {spoilerShield ? 'ON' : 'OFF'} — want to keep story endings
-                  hidden?
-                </p>
-                <p className="mt-0.5 text-xs text-slate-400">
-                  Endings stay blurred until you click them. You can toggle this
-                  anytime from the top bar.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSpoilerShield(true);
-                  writeOnboardingFlag(SPOILER_PROMPT_STORAGE_KEY, true);
-                  showToast('Spoiler Shield kept ON', 'success');
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30"
-              >
-                <Lock className="h-3.5 w-3.5" />
-                <span>Keep Hidden</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSpoilerShield(false);
-                  writeOnboardingFlag(SPOILER_PROMPT_STORAGE_KEY, true);
-                  showToast('Spoiler Shield turned OFF', 'info');
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#111827] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-amber-400/50 hover:text-amber-200"
-              >
-                <Eye className="h-3.5 w-3.5" />
-                <span>Show Endings</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  writeOnboardingFlag(SPOILER_PROMPT_STORAGE_KEY, true)
-                }
-                aria-label="Dismiss spoiler prompt"
-                className="rounded-lg p-1.5 text-slate-400 hover:text-slate-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Hero Section with Custom SVG Collage & Primary CTAs */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#1E293B] bg-gradient-to-br from-[#111A2E] via-[#111827] to-[#090D16] p-6 shadow-2xl sm:p-8 lg:p-10">
+      {/* Hero Section with Artwork & Primary CTAs */}
+      <section className="world-title-glow bg-corner-glow bg-halftone relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl sm:p-8 lg:px-10 lg:py-6">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-sky-500/10 blur-3xl"
@@ -1013,12 +844,12 @@ export default function EditorialHub({
 
         <div className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-gold)]/40 bg-[var(--accent-gold)]/10 px-3 py-1 text-[11px] font-bold tracking-wider text-[var(--accent-gold)] uppercase">
-              <Sparkles className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1 text-xs font-bold tracking-wider text-[var(--text-secondary)] uppercase">
+              <Sparkles className="h-3.5 w-3.5 text-[var(--text-muted)]" />
               Beginner-First DC Continuity Guide
             </span>
 
-            <h1 className="font-display mt-4 text-4xl leading-none tracking-wide text-slate-50 sm:text-6xl">
+            <h1 className="font-display mt-4 text-4xl leading-none tracking-wide text-slate-50 uppercase sm:text-6xl">
               New to DC? Start here.
             </h1>
 
@@ -1032,7 +863,7 @@ export default function EditorialHub({
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
                 href="/tracks"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--accent-blue)] bg-[var(--accent-blue)] px-5 py-2.5 text-sm font-bold text-white shadow-lg transition-opacity hover:opacity-90"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--accent-gold-fill)] bg-[var(--accent-gold-fill)] px-5 py-2.5 text-sm font-bold text-[var(--bg)] shadow-lg transition-opacity hover:opacity-90"
               >
                 <Compass className="h-4 w-4" />
                 <span>Start Beginner Track</span>
@@ -1040,10 +871,10 @@ export default function EditorialHub({
 
               <Link
                 href="/explore"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#1E293B] bg-[#090D16]/90 px-5 py-2.5 text-sm font-bold text-slate-100 transition-colors hover:border-[var(--accent-gold)]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-5 py-2.5 text-sm font-bold text-slate-100 transition-colors hover:border-[var(--border-hover)]"
               >
                 <span>Explore the Universe</span>
-                <ArrowRight className="h-4 w-4 text-[var(--accent-gold)]" />
+                <ArrowRight className="h-4 w-4 text-[var(--text-secondary)]" />
               </Link>
             </div>
 
@@ -1059,13 +890,13 @@ export default function EditorialHub({
                   value={quickQuery}
                   onChange={(e) => setQuickQuery(e.target.value)}
                   placeholder="Quick search any comic, movie, series, or hero..."
-                  className="w-full rounded-xl border border-[#1E293B] bg-[#090D16]/90 py-2.5 pr-4 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500/60 focus:ring-1 focus:ring-sky-500/40 focus:outline-none"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] py-2.5 pr-4 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:border-[var(--accent-gold)] focus:ring-1 focus:ring-[var(--accent-gold)]/40 focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-sky-400/50 bg-sky-500/15 px-4 py-2.5 text-xs font-semibold text-sky-200 transition-colors hover:bg-sky-500/25"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)]"
               >
                 <span>Search</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -1074,114 +905,123 @@ export default function EditorialHub({
           </div>
 
           <div className="flex justify-center lg:col-span-5">
-            <MultiverseHeroArt />
+            <HeroArt />
           </div>
         </div>
       </section>
 
+      {!isTourDismissed && shieldIntroDismissed && currentTourStep && (
+        <section
+          aria-label="First-visit guided tour"
+          className="flex flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">
+              Quick Tour · Step{' '}
+              <span className="font-numeric">{currentTourStep.step}</span> of{' '}
+              <span className="font-numeric">{TOUR_STEPS.length}</span>
+            </p>
+            <p className="mt-1 text-sm text-[var(--text-muted)]">
+              <span className="font-semibold text-[var(--text-primary)]">
+                {currentTourStep.title}.
+              </span>{' '}
+              {currentTourStep.body}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {tourStepIndex > 0 && (
+              <button
+                type="button"
+                onClick={() => setTourStepIndex((prev) => prev - 1)}
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--border-hover)]"
+              >
+                Back
+              </button>
+            )}
+
+            {tourStepIndex < TOUR_STEPS.length - 1 ? (
+              <button
+                type="button"
+                onClick={() => setTourStepIndex((prev) => prev + 1)}
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-hover)]"
+              >
+                <span>Next</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => writeOnboardingFlag(TOUR_STORAGE_KEY, true)}
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-hover)]"
+              >
+                Done
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => writeOnboardingFlag(TOUR_STORAGE_KEY, true)}
+              className="rounded-lg px-2 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            >
+              Dismiss
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* Live Stats Strip + Random Lore Discovery Button */}
       <section
         aria-label="Continuity statistics and random discovery"
-        className="flex flex-col gap-3 rounded-2xl border border-[#1E293B] bg-[#111827] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+        className="bg-halftone flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs font-semibold text-slate-200 sm:text-sm">
-          <span className="text-sky-300">{LORE_NODES.length} stories</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-200 sm:text-sm">
+          <span className="text-[var(--text-muted)]">
+            <span className="font-numeric text-[var(--text-primary)]">
+              {LORE_NODES.length}
+            </span>{' '}
+            stories
+          </span>
           <span aria-hidden="true" className="text-slate-600">
             ·
           </span>
-          <span className="text-amber-300">{adaptationCount} adaptations</span>
+          <span className="text-[var(--text-muted)]">
+            <span className="font-numeric text-[var(--text-primary)]">
+              {adaptationCount}
+            </span>{' '}
+            adaptations
+          </span>
           <span aria-hidden="true" className="text-slate-600">
             ·
           </span>
-          <span className="text-emerald-300">
-            {CONNECTION_EDGES.length} connections
+          <span className="text-[var(--text-muted)]">
+            <span className="font-numeric text-[var(--text-primary)]">
+              {CONNECTION_EDGES.length}
+            </span>{' '}
+            connections
           </span>
         </div>
 
         <button
           type="button"
           onClick={handleRandomLore}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--accent-gold)]/45 bg-[var(--accent-gold)]/10 px-4 py-2 text-xs font-bold text-[var(--accent-gold)] transition-colors hover:bg-[var(--accent-gold)]/20 sm:min-h-0"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] sm:min-h-0"
         >
           <Shuffle className="h-3.5 w-3.5" />
           <span>Random Lore</span>
         </button>
       </section>
 
-      {/* Dismissible First-Visit 3-Step Tooltip Tour */}
-      {!isTourDismissed && currentTourStep && (
-        <section
-          aria-label="First-visit guided tour"
-          className="rounded-2xl border border-sky-500/40 bg-sky-950/20 p-5 shadow-lg"
-        >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="rounded-full border border-sky-400/40 bg-sky-500/20 px-2.5 py-0.5 font-mono text-[10px] font-bold text-sky-300 uppercase">
-                  Quick Tour • Step {currentTourStep.step} of{' '}
-                  {TOUR_STEPS.length}
-                </span>
-              </div>
-              <h2 className="mt-2 text-base font-bold text-slate-100">
-                {currentTourStep.title}
-              </h2>
-              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
-                {currentTourStep.body}
-              </p>
-            </div>
-
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              {tourStepIndex > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setTourStepIndex((prev) => prev - 1)}
-                  className="rounded-xl border border-[#1E293B] bg-[#111827] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-slate-600"
-                >
-                  Back
-                </button>
-              )}
-
-              {tourStepIndex < TOUR_STEPS.length - 1 ? (
-                <button
-                  type="button"
-                  onClick={() => setTourStepIndex((prev) => prev + 1)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-sky-400/50 bg-sky-500/20 px-3.5 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-500/30"
-                >
-                  <span>Next</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => writeOnboardingFlag(TOUR_STORAGE_KEY, true)}
-                  className="rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30"
-                >
-                  Got It
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => writeOnboardingFlag(TOUR_STORAGE_KEY, true)}
-                className="rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200"
-              >
-                Skip tour
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* Continue Where You Left Off (Visible when localStorage progress exists) */}
       {resumeContext && (
-        <section className="rounded-2xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/35 via-[#111827] to-[#090D16] p-5 shadow-lg">
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-lg">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/45 bg-emerald-500/20 text-emerald-300">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]">
                 <Play className="h-4 w-4" />
               </span>
               <div>
-                <p className="font-mono text-[11px] font-bold tracking-wider text-emerald-300 uppercase">
+                <p className="font-numeric text-xs font-bold tracking-wider text-[var(--text-secondary)] uppercase">
                   Continue Where You Left Off • {overallSummary.completed}/
                   {overallSummary.total} Track Steps ({overallSummary.percent}%)
                 </p>
@@ -1199,7 +1039,7 @@ export default function EditorialHub({
               {resumeContext.lastVisitedNode && (
                 <Link
                   href={`/node/${resumeContext.lastVisitedNode.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E293B] bg-[#090D16] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-500/50"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-500/50"
                 >
                   <span>Reopen {resumeContext.lastVisitedNode.title}</span>
                 </Link>
@@ -1210,7 +1050,7 @@ export default function EditorialHub({
                     ? `/tracks?track=${encodeURIComponent(resumeContext.activeTrack.id)}`
                     : '/tracks'
                 }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-4 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-hover)]"
               >
                 <span>Resume Track</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -1243,8 +1083,8 @@ export default function EditorialHub({
                 aria-pressed={isSelected}
                 className={`rounded-2xl border p-5 text-left transition-all ${
                   isSelected
-                    ? 'border-[var(--accent-blue)] bg-sky-500/10 shadow-lg ring-2 ring-[var(--accent-blue)]/35'
-                    : 'border-[#1E293B] bg-[#111827] hover:border-slate-600'
+                    ? 'border-[var(--accent-gold)] bg-[var(--accent-gold)]/10 shadow-lg ring-2 ring-[var(--accent-gold)]/35'
+                    : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-hover)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -1252,7 +1092,7 @@ export default function EditorialHub({
                     {persona.title}
                   </span>
                   {isSelected && (
-                    <span className="rounded-full bg-[var(--accent-blue)]/20 px-2.5 py-0.5 text-[10px] font-bold text-sky-300 uppercase">
+                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-0.5 text-xs font-bold text-[var(--text-secondary)] uppercase">
                       Recommended
                     </span>
                   )}
@@ -1266,10 +1106,10 @@ export default function EditorialHub({
         </div>
 
         {/* Recommended Shelf Preview for Selected Persona */}
-        <div className="rounded-2xl border border-[#1E293B] bg-[#0C1220] p-5 sm:p-6">
-          <div className="mb-5 flex flex-col gap-3 border-b border-[#1E293B] pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-5 sm:p-6">
+          <div className="mb-5 flex flex-col gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-[11px] font-bold tracking-wider text-[var(--accent-gold)] uppercase">
+              <p className="text-[11px] font-bold tracking-wider text-[var(--text-muted)] uppercase">
                 {activePersona.recommendationTitle}
               </p>
               <p className="mt-1 text-xs text-slate-300 sm:text-sm">
@@ -1307,7 +1147,7 @@ export default function EditorialHub({
       {/* How It Works (3 Steps) */}
       <section
         aria-label="How DC Decoded works"
-        className="rounded-2xl border border-[#1E293B] bg-[#111827] p-5 sm:p-6"
+        className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6"
       >
         <h2 className="font-display text-2xl tracking-wide text-slate-100 sm:text-3xl">
           How It Works
@@ -1322,7 +1162,7 @@ export default function EditorialHub({
             {
               step: '2. See how it changed',
               desc: 'Compare 5-dot Fidelity Scores, faithful comic beats, and screen deviations—with spoilers blurred.',
-              accent: 'text-amber-300 border-amber-500/35 bg-amber-500/10',
+              accent: 'text-[var(--text-secondary)] border-[var(--border)] bg-[var(--surface-raised)]',
             },
             {
               step: '3. Follow a track',
@@ -1332,10 +1172,10 @@ export default function EditorialHub({
           ].map((item) => (
             <div
               key={item.step}
-              className="rounded-xl border border-[#1E293B] bg-[#090D16]/80 p-4"
+              className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4"
             >
               <span
-                className={`inline-block rounded-lg border px-2.5 py-1 font-mono text-xs font-bold ${item.accent}`}
+                className={`inline-block rounded-lg border px-2.5 py-1 font-numeric text-xs font-bold ${item.accent}`}
               >
                 {item.step}
               </span>
@@ -1348,8 +1188,8 @@ export default function EditorialHub({
       </section>
 
       {/* Popular Starting Points */}
-      <section className="rounded-2xl border border-[#1E293B] bg-[#0C1220] p-5 sm:p-6">
-        <div className="mb-5 flex flex-col gap-2 border-b border-[#1E293B] pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] p-5 sm:p-6">
+        <div className="mb-5 flex flex-col gap-2 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <span className="text-[11px] font-bold tracking-wider text-sky-400 uppercase">
               Popular Starting Points
@@ -1405,7 +1245,7 @@ export default function EditorialHub({
               key={portal.id}
               type="button"
               onClick={() => handleOpenPortal(portal.id)}
-              className={`group flex flex-col justify-between rounded-2xl border border-[#1E293B] bg-[#111827] p-6 text-left shadow-lg transition-all hover:-translate-y-0.5 hover:bg-[var(--surface-raised)] ${portal.accentBorder}`}
+              className={`surface-card group flex flex-col justify-between rounded-2xl p-6 text-left shadow-lg transition-all hover:-translate-y-0.5 hover:bg-[var(--surface-raised)] ${portal.accentBorder}`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -1414,12 +1254,12 @@ export default function EditorialHub({
                   >
                     <PortalIcon portalId={portal.id} className="h-5 w-5" />
                   </span>
-                  <span className="font-mono text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                  <span className="font-numeric text-[11px] font-bold tracking-wider text-slate-500 uppercase">
                     {portal.eyebrow}
                   </span>
                 </div>
 
-                <h3 className="mt-5 text-xl font-extrabold tracking-tight text-slate-50 group-hover:text-sky-300">
+                <h3 className="font-display mt-5 text-xl font-extrabold tracking-tight text-slate-50 uppercase group-hover:text-sky-300">
                   {portal.title}
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-slate-400 sm:text-sm">
@@ -1430,7 +1270,7 @@ export default function EditorialHub({
                   {portal.highlights.map((item) => (
                     <span
                       key={item}
-                      className="rounded-lg border border-[#1E293B] bg-[#090D16] px-2.5 py-1 text-[11px] font-medium text-slate-300"
+                      className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-slate-300"
                     >
                       {item}
                     </span>
@@ -1439,7 +1279,7 @@ export default function EditorialHub({
               </div>
 
               <div
-                className={`mt-6 inline-flex items-center gap-2 border-t border-[#1E293B] pt-4 text-xs font-bold ${portal.accentText}`}
+                className={`mt-6 inline-flex items-center gap-2 border-t border-[var(--border)] pt-4 text-xs font-bold ${portal.accentText}`}
               >
                 <span>Open Chaptered Guide</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
