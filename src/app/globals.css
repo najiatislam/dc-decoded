@@ -24,6 +24,12 @@
   initial-value: #111827;
 }
 
+@property --world-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #090d15;
+}
+
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
@@ -108,7 +114,7 @@
   --text-secondary: #3f4658;
   --text-muted: #4b5563;
   --text-on-accent: #12151f;
-  --accent-gold: #854d0e;
+  --accent-gold: #B04E09;
   --accent-gold-fill: #f59e0b;
   --accent-blue: #1e40af;
   --medium-comic: #1e40af;
@@ -163,91 +169,39 @@
   --poster-gradient-end: #ffffff;
 }
 
-[data-world="gotham"] {
-  --world-primary: #1e2a4a;
-  --world-secondary: #f59e0b;
-  --world-glow: #3b82f6;
-  --world-haze: #111827;
-  --halftone-dot: color-mix(in srgb, var(--world-secondary) 3.5%, transparent);
-}
-
-[data-world="sky"] {
-  --world-primary: #1d4ed8;
-  --world-secondary: #dc2626;
-  --world-glow: #fbbf24;
-  --world-haze: #0b1b4a;
-  --halftone-dot: color-mix(in srgb, var(--world-primary) 3.5%, transparent);
-}
-
-[data-world="speed"] {
-  --world-primary: #b91c1c;
-  --world-secondary: #facc15;
-  --world-glow: #f97316;
-  --world-haze: #2a0b12;
-  --halftone-dot: color-mix(in srgb, var(--world-secondary) 3.5%, transparent);
-}
-
-[data-world="willpower"] {
-  --world-primary: #059669;
-  --world-secondary: #a7f3d0;
-  --world-glow: #34d399;
-  --world-haze: #04201a;
-  --halftone-dot: color-mix(in srgb, var(--world-primary) 3.5%, transparent);
-}
-
-[data-world="cipher"] {
-  --world-primary: #6d28d9;
-  --world-secondary: #a3e635;
-  --world-glow: #8b5cf6;
-  --world-haze: #1a0b33;
-  --halftone-dot: color-mix(in srgb, var(--world-secondary) 3.5%, transparent);
-}
-
-[data-theme="light"] [data-world="gotham"] {
-  --world-primary: #1e2a4a;
-  --world-secondary: #854d0e;
-  --world-glow: #1e40af;
-  --world-haze: #f6f1e7;
-}
-
-[data-theme="light"] [data-world="sky"] {
-  --world-primary: #1e40af;
-  --world-secondary: #b91c1c;
-  --world-glow: #a16207;
-  --world-haze: #edf2ff;
-}
-
-[data-theme="light"] [data-world="speed"] {
-  --world-primary: #991b1b;
-  --world-secondary: #a16207;
-  --world-glow: #b9380a;
-  --world-haze: #fbefec;
-}
-
-[data-theme="light"] [data-world="willpower"] {
-  --world-primary: #065f46;
-  --world-secondary: #15803d;
-  --world-glow: #047857;
-  --world-haze: #eaf5ee;
-}
-
-[data-theme="light"] [data-world="cipher"] {
-  --world-primary: #5b21b6;
-  --world-secondary: #4d7c0f;
-  --world-glow: #5b21b6;
-  --world-haze: #f2edfa;
-}
-
-[data-theme="light"] [data-world] {
-  --halftone-dot: rgba(18, 21, 31, 0.05);
-}
-
-[data-world] {
+[data-world-root] {
+  --world-primary: var(--world-dark-primary);
+  --world-secondary: var(--world-dark-secondary);
+  --world-glow: var(--world-dark-glow);
+  --world-haze: var(--world-dark-haze);
+  --world-ink: var(--world-dark-ink);
   transition:
     --world-primary 600ms ease-in-out,
     --world-secondary 600ms ease-in-out,
     --world-glow 600ms ease-in-out,
-    --world-haze 600ms ease-in-out;
+    --world-haze 600ms ease-in-out,
+    --world-ink 600ms ease-in-out;
+  --halftone-dot: color-mix(in srgb, var(--world-secondary) 3.5%, transparent);
+}
+
+[data-theme="light"] [data-world-root] {
+  --world-primary: var(--world-light-primary);
+  --world-secondary: var(--world-light-secondary);
+  --world-glow: var(--world-light-glow);
+  --world-haze: var(--world-light-haze);
+  --world-ink: var(--world-light-ink);
+  --halftone-dot: color-mix(in srgb, var(--world-ink) 5%, transparent);
+}
+
+[data-theme-transition="true"] [data-world-root] {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    --world-primary 200ms ease,
+    --world-secondary 200ms ease,
+    --world-glow 200ms ease,
+    --world-haze 200ms ease,
+    --world-ink 200ms ease;
 }
 
 @theme inline {
@@ -306,6 +260,14 @@ body {
   transition: background-color 200ms ease, color 200ms ease;
 }
 
+[data-theme-transition="true"] *,
+[data-theme-transition="true"] *::before,
+[data-theme-transition="true"] *::after {
+  transition-property: background-color, color;
+  transition-duration: 200ms;
+  transition-timing-function: ease-in-out;
+}
+
 @media (max-width: 1099px) {
   .node-glossary-tooltip {
     position: fixed;
@@ -350,6 +312,154 @@ a:not([class*="bg-"]) {
     linear-gradient(to bottom, var(--world-haze), var(--bg) 54rem);
   background-size: 16px 16px, auto, auto, auto;
   transition: background-color 200ms ease, color 200ms ease;
+}
+
+[data-node-world] {
+  overflow-x: clip;
+}
+
+
+
+.world-motif {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0.68;
+  pointer-events: none;
+}
+
+.world-motif__ink {
+  fill: none;
+  stroke: var(--world-ink);
+  stroke-width: 1.5;
+  opacity: 0.34;
+}
+
+.world-motif--sun-clouds {
+  animation: world-sun-drift 16s ease-in-out infinite alternate;
+}
+
+.world-motif--neon-rain {
+  animation: world-neon-flicker 7s ease-in-out infinite;
+}
+
+.world-motif--nine-panel-clock .world-watch-clock {
+  transform-box: view-box;
+  transform-origin: 1150px 155px;
+  animation: world-clock-tick 10s steps(10, end) infinite;
+}
+
+@keyframes world-sun-drift {
+  to { transform: translateY(-5px); }
+}
+
+@keyframes world-neon-flicker {
+  48%, 52% { opacity: 0.52; }
+  50% { opacity: 0.68; }
+}
+
+@keyframes world-clock-tick {
+  to { transform: rotate(36deg); }
+}
+
+.node-world-hero {
+  width: 100vw;
+  min-height: 18rem;
+  margin-left: calc(50% - 50vw);
+  isolation: isolate;
+  background: linear-gradient(115deg, var(--world-haze), var(--bg) 82%);
+}
+
+.node-world-hero::before,
+.node-world-hero::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+}
+
+.node-world-hero::before {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--bg) 84%, transparent) 0%, color-mix(in srgb, var(--bg) 54%, transparent) 48%, transparent 100%),
+    linear-gradient(0deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 18%, transparent) 35%, transparent 100%);
+}
+
+.node-world-hero::after {
+  z-index: 3;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--world-primary), var(--world-secondary), var(--world-glow), transparent);
+  opacity: 0.9;
+}
+
+.node-world-hero__art {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+}
+
+.node-world-hero__artwork {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+}
+
+.node-world-hero__content {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 80rem);
+  min-height: 18rem;
+  margin-inline: auto;
+  padding: 2rem 1rem;
+}
+
+.node-continuity-card {
+  border-top: 2px solid var(--world-primary);
+}
+
+.node-spoiler-card {
+  background-image: linear-gradient(100deg, color-mix(in srgb, var(--world-glow) 8%, transparent), transparent 60%);
+}
+
+.node-key-facts {
+  border-top: 1px solid var(--world-secondary);
+}
+
+.node-inspector__header {
+  background: linear-gradient(110deg, color-mix(in srgb, var(--world-glow) 17%, var(--surface)), var(--surface) 78%);
+}
+
+[data-theme="light"] .world-motif {
+  opacity: 0.7;
+  mix-blend-mode: multiply;
+}
+
+[data-theme="light"] .world-motif__clouds {
+  fill: var(--world-ink);
+  opacity: 0.16;
+}
+
+[data-theme="light"] .node-world-hero__artwork {
+  mix-blend-mode: multiply;
+}
+
+@media (max-width: 767px) {
+  .node-world-hero__content {
+    min-height: 18rem;
+    padding: 1.5rem 1rem;
+  }
+
+  .world-motif {
+    opacity: 0.48;
+  }
+
+  .node-world-hero::before {
+    background:
+      linear-gradient(90deg, color-mix(in srgb, var(--bg) 80%, transparent), color-mix(in srgb, var(--bg) 50%, transparent) 58%, transparent),
+      linear-gradient(0deg, var(--bg), transparent 55%);
+  }
 }
 
 .bg-corner-glow {
@@ -522,6 +632,14 @@ main :where(section, article)[class*="rounded-2xl"][class*="border"]:hover {
 
   [data-world] {
     transition-duration: 0s !important;
+  }
+
+  .world-motif,
+  .world-motif--sun-clouds,
+  .world-motif--neon-rain,
+  .world-motif--nine-panel-clock .world-watch-clock {
+    animation: none !important;
+    transform: none !important;
   }
 
   ::view-transition-old(world-backdrop),

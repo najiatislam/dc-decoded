@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { CONNECTION_EDGES, LORE_NODES } from '@/data/dcLoreGraph';
 import NodeDetailClient from './NodeDetailClient';
@@ -37,7 +38,19 @@ export async function generateMetadata({
   };
 }
 
-export default async function NodeDetailPage({
+export default function NodeDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense fallback={null}>
+      <NodeDetailContent params={params} />
+    </Suspense>
+  );
+}
+
+async function NodeDetailContent({
   params,
 }: {
   params: Promise<{ id: string }>;

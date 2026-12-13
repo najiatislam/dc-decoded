@@ -1,6 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  ViewTransition,
+} from 'react';
 import Link from 'next/link';
 import {
   ArrowDownLeft,
@@ -27,11 +33,12 @@ import {
 } from 'lucide-react';
 import { useAppShell } from '@/components/AppShell';
 import {
-  CANON_STATUS_STYLES,
   MEDIUM_BADGE_STYLES,
   RELATION_META,
 } from '@/components/NodeInspector';
 import { GLOSSARY_TERMS } from '@/data/glossary';
+import WorldMotif from '@/components/WorldMotif';
+import { resolveWorld } from '@/lib/worlds';
 import { recordLastVisitedNode } from '@/lib/progressStore';
 import type { ConnectionEdge, GlossaryTerm, LoreNode, MediumType } from '@/types/lore';
 
@@ -185,7 +192,7 @@ function getWhereToReadOrWatch(node: LoreNode): {
     ],
     beginnerTip:
       node.canonStatus === 'Elseworlds'
-        ? 'This is a standalone Elseworlds story—you can watch it right away without watching any prior DC movies.'
+        ? 'This standalone story is ready to watch without watching any prior DC movies.'
         : `Part of ${node.universe} continuity—check the "Read & Watch Next" shelf below for the cleanest follow-up.`,
   };
 }
@@ -342,7 +349,11 @@ export default function NodeDetailClient({
   };
 
   const mediumStyle = MEDIUM_BADGE_STYLES[node.medium];
-  const canonStyle = CANON_STATUS_STYLES[node.canonStatus];
+  const world = resolveWorld(node);
+  const showCanonStatus = !(
+    node.canonStatus === 'Elseworlds' &&
+    node.universe === 'Elseworlds / Standalone'
+  );
   const isSpoilerVisible = !spoilerShield || spoilerRevealed;
   const whereGuide = getWhereToReadOrWatch(node);
 
@@ -358,7 +369,7 @@ export default function NodeDetailClient({
           className="inline-flex items-center gap-1 rounded-lg px-2 py-1 transition-colors hover:bg-[var(--surface)] hover:text-[var(--accent-blue)]"
         >
           <Home className="h-3.5 w-3.5" />
-          <span>Guides Hub</span>
+          <span>Home</span>
         </Link>
         <ChevronRight className="h-3.5 w-3.5 opacity-60" />
         <Link
@@ -374,8 +385,20 @@ export default function NodeDetailClient({
       </nav>
 
       {/* Hero Header */}
-      <header className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl sm:p-8">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+      <header
+        className={`node-world-hero node-world-hero--${world.id} relative overflow-hidden border-y border-[var(--border)] shadow-xl`}
+      >
+        <div className="node-world-hero__art" aria-hidden="true">
+          <ViewTransition
+            name="world-backdrop"
+            share="auto"
+            enter="auto"
+            default="none"
+          >
+            <WorldMotif world={world} className="node-world-hero__artwork" />
+          </ViewTransition>
+        </div>
+        <div className="node-world-hero__content flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
               <span
@@ -386,12 +409,6 @@ export default function NodeDetailClient({
                   className={`h-3.5 w-3.5 ${mediumStyle.icon}`}
                 />
                 <span>{node.medium}</span>
-              </span>
-
-              <span
-                className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${canonStyle}`}
-              >
-                {node.canonStatus}
               </span>
 
               <span className="rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)]">
@@ -466,7 +483,7 @@ export default function NodeDetailClient({
         {/* Left 8 Columns: Deep Lore, Glossary Tooltips, Spoiler Ending */}
         <div className="space-y-6 lg:col-span-8">
           {/* Deep Lore Breakdown */}
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+          <section className="node-continuity-card rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
             <h2 className="font-display text-2xl tracking-wide text-[var(--text-primary)]">
               Continuity Breakdown
             </h2>
@@ -559,11 +576,11 @@ export default function NodeDetailClient({
           )}
 
           {/* Spoiler-Protected Ending */}
-          <section className="rounded-2xl border border-rose-500/35 bg-rose-950/15 p-5 sm:p-6">
+          <section className="node-spoiler-card rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4 text-rose-400" />
-                <h2 className="text-xs font-bold tracking-wider text-rose-300 uppercase">
+                <Lock className="h-4 w-4 text-[var(--world-glow)]" />
+                <h2 className="text-xs font-bold tracking-wider text-[var(--text-primary)] uppercase">
                   Spoiler-Protected Ending
                 </h2>
               </div>
@@ -572,7 +589,7 @@ export default function NodeDetailClient({
                 <button
                   type="button"
                   onClick={() => setSpoilerRevealed((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-1 text-xs font-semibold text-rose-200 hover:bg-rose-500/20"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--world-primary)]/45 bg-[var(--surface-raised)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--world-glow)]"
                 >
                   {isSpoilerVisible ? (
                     <>
@@ -609,7 +626,7 @@ export default function NodeDetailClient({
               }}
               className={`mt-3 rounded-xl p-2 transition-all ${
                 spoilerShield && !isSpoilerVisible
-                  ? 'cursor-pointer select-none hover:bg-rose-500/5'
+                  ? 'cursor-pointer select-none hover:bg-[var(--world-primary)]/5'
                   : ''
               }`}
             >
@@ -624,7 +641,7 @@ export default function NodeDetailClient({
 
               {spoilerShield && !isSpoilerVisible && (
                 <div className="mt-3 flex justify-center">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-[var(--surface-subtle)] px-3.5 py-1 text-xs font-semibold text-rose-200">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--world-primary)]/45 bg-[var(--surface-subtle)] px-3.5 py-1 text-xs font-semibold text-[var(--text-primary)]">
                     <Eye className="h-3.5 w-3.5" />
                     Click to reveal ending (Spoiler Shield ON)
                   </span>
@@ -637,7 +654,7 @@ export default function NodeDetailClient({
         {/* Right 4 Columns: Key Facts & Where to Read/Watch */}
         <aside className="space-y-6 lg:col-span-4">
           {/* Key Facts */}
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+          <section className="node-key-facts rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
             <h2 className="font-display text-xl tracking-wide text-[var(--text-primary)]">
               Key Facts
             </h2>
@@ -653,23 +670,16 @@ export default function NodeDetailClient({
                 </dd>
               </div>
 
-              <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-2.5">
-                <dt className="font-semibold text-[var(--text-muted)]">
-                  Universe
-                </dt>
-                <dd className="text-right font-semibold text-[var(--text-primary)]">
-                  {node.universe}
-                </dd>
-              </div>
-
-              <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-2.5">
-                <dt className="font-semibold text-[var(--text-muted)]">
-                  Canon Status
-                </dt>
-                <dd className="font-semibold text-[var(--text-primary)]">
-                  {node.canonStatus}
-                </dd>
-              </div>
+              {showCanonStatus && (
+                <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-2.5">
+                  <dt className="font-semibold text-[var(--text-muted)]">
+                    Canon Status
+                  </dt>
+                  <dd className="font-semibold text-[var(--text-primary)]">
+                    {node.canonStatus}
+                  </dd>
+                </div>
+              )}
 
               <div className="border-b border-[var(--border)] pb-2.5">
                 <dt className="font-semibold text-[var(--text-muted)]">

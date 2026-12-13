@@ -27,6 +27,7 @@ import type {
   MediumType,
   RelationType,
 } from '@/types/lore';
+import { getWorldStyle, resolveWorld } from '@/lib/worlds';
 
 export const MEDIUM_BADGE_STYLES: Record<
   MediumType,
@@ -198,6 +199,7 @@ export default function NodeInspector({
 
   const mediumStyle = MEDIUM_BADGE_STYLES[node.medium];
   const canonStyle = CANON_STATUS_STYLES[node.canonStatus];
+  const world = resolveWorld(node);
   const isSpoilerRevealed =
     !spoilerShield || revealedSpoilerNodeId === node.id;
 
@@ -207,7 +209,11 @@ export default function NodeInspector({
       className="surface-card flex flex-col rounded-2xl shadow-xl"
     >
       {/* Inspector Header */}
-      <div className="border-b border-[var(--border)] p-5">
+      <div
+        data-world-root=""
+        className="node-inspector__header border-b border-[var(--border)] p-5"
+        style={getWorldStyle(world)}
+      >
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span

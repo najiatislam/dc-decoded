@@ -1,0 +1,88 @@
+{
+  "noir-gotham": {
+    "dark": { "primary": "#68778F", "secondary": "#A9B6C8", "glow": "#8DA4C7", "haze": "#0B111C", "ink": "#090D15" },
+    "light": { "primary": "#6B778C", "secondary": "#626D7B", "glow": "#486184", "haze": "#F0EEE9", "ink": "#1B2532" }
+  },
+  "gotham-underworld": {
+    "dark": { "primary": "#52643A", "secondary": "#A34D8F", "glow": "#B9CF35", "haze": "#11100F", "ink": "#08090A" },
+    "light": { "primary": "#73804A", "secondary": "#78456D", "glow": "#657817", "haze": "#EDEAE4", "ink": "#20231B" }
+  },
+  "reeves-rain": {
+    "dark": { "primary": "#6F292F", "secondary": "#A8484C", "glow": "#D13D43", "haze": "#130C10", "ink": "#09090D" },
+    "light": { "primary": "#8C4B50", "secondary": "#97414A", "glow": "#A82431", "haze": "#F2E9E6", "ink": "#2B1A1D" }
+  },
+  "nolan-steel": {
+    "dark": { "primary": "#376B75", "secondary": "#8AA6A9", "glow": "#5BB7B4", "haze": "#091316", "ink": "#080D10" },
+    "light": { "primary": "#3D7276", "secondary": "#5D7376", "glow": "#287276", "haze": "#E8EFEB", "ink": "#15272A" }
+  },
+  "dark-future-noir": {
+    "dark": { "primary": "#8B5035", "secondary": "#A8A7A3", "glow": "#E17A3A", "haze": "#17100D", "ink": "#0A0A0B" },
+    "light": { "primary": "#985D41", "secondary": "#666A6C", "glow": "#A94D23", "haze": "#F1E9E1", "ink": "#2A211E" }
+  },
+  "long-halloween": {
+    "dark": { "primary": "#80633D", "secondary": "#9B443A", "glow": "#D39B4D", "haze": "#17120D", "ink": "#0A0908" },
+    "light": { "primary": "#89683C", "secondary": "#8A3C36", "glow": "#A16D20", "haze": "#F0E7D7", "ink": "#292219" }
+  },
+  "sunlit-metropolis": {
+    "dark": { "primary": "#2677C9", "secondary": "#F2C45C", "glow": "#F8E8B4", "haze": "#091A38", "ink": "#07132A" },
+    "light": { "primary": "#3169A2", "secondary": "#A66B0A", "glow": "#9A6508", "haze": "#E7F1FA", "ink": "#132846" }
+  },
+  "amazon-bronze": {
+    "dark": { "primary": "#9A5F35", "secondary": "#A7373D", "glow": "#D9A54C", "haze": "#1A100F", "ink": "#0B090A" },
+    "light": { "primary": "#8B5C39", "secondary": "#903B43", "glow": "#9A681D", "haze": "#F1E9DE", "ink": "#2D201A" }
+  },
+  "speed-force": {
+    "dark": { "primary": "#B22E38", "secondary": "#F1C94B", "glow": "#F07439", "haze": "#1B0D13", "ink": "#0A080B" },
+    "light": { "primary": "#A1373D", "secondary": "#91640C", "glow": "#A64A27", "haze": "#F5E9E4", "ink": "#2B1718" }
+  },
+  "willpower-green": {
+    "dark": { "primary": "#16865F", "secondary": "#A8E3B8", "glow": "#45D88E", "haze": "#071710", "ink": "#060C09" },
+    "light": { "primary": "#17684E", "secondary": "#39734C", "glow": "#167048", "haze": "#E7F1E9", "ink": "#15271D" }
+  },
+  "deep-ocean": {
+    "dark": { "primary": "#176E79", "secondary": "#68C8C5", "glow": "#36B8C0", "haze": "#06151C", "ink": "#060B10" },
+    "light": { "primary": "#216C72", "secondary": "#3D7778", "glow": "#16727A", "haze": "#E4F0EC", "ink": "#142A2D" }
+  },
+  "watch-grid": {
+    "dark": { "primary": "#A78A28", "secondary": "#E1C753", "glow": "#DDBB2E", "haze": "#14130D", "ink": "#090908" },
+    "light": { "primary": "#786117", "secondary": "#76631E", "glow": "#846700", "haze": "#F0EBD8", "ink": "#282516" }
+  },
+  "rift-multiverse": {
+    "dark": { "primary": "#6155B8", "secondary": "#45A7AE", "glow": "#C168B4", "haze": "#11101B", "ink": "#08090F" },
+    "light": { "primary": "#554A9A", "secondary": "#286F7C", "glow": "#884776", "haze": "#EDEAF4", "ink": "#211D35" }
+  },
+  "grin-chaos": {
+    "dark": { "primary": "#774AA1", "secondary": "#9FC33E", "glow": "#B56CE1", "haze": "#140E1B", "ink": "#09080C" },
+    "light": { "primary": "#67447E", "secondary": "#627B1D", "glow": "#77419C", "haze": "#EFE9F0", "ink": "#281D2E" }
+  },
+  "dcu-gunn": {
+    "dark": { "primary": "#237BD1", "secondary": "#E8B84A", "glow": "#43B8F2", "haze": "#09172A", "ink": "#070B14" },
+    "light": { "primary": "#28659B", "secondary": "#93600C", "glow": "#176A9A", "haze": "#E8F0F5", "ink": "#17283B" }
+  },
+  "monster-squad": {
+    "dark": { "primary": "#63913A", "secondary": "#D66B2D", "glow": "#A5D34C", "haze": "#10150E", "ink": "#080A08" },
+    "light": { "primary": "#526F32", "secondary": "#9A4F24", "glow": "#5E781B", "haze": "#EBEEE1", "ink": "#20251A" }
+  },
+  "default-by-medium": {
+    "dark": { "primary": "#1D4ED8", "secondary": "#60A5FA", "glow": "#3B82F6", "haze": "#0B1B4A", "ink": "#080D19" },
+    "light": { "primary": "#1E40AF", "secondary": "#1D4ED8", "glow": "#1E40AF", "haze": "#EAF0FA", "ink": "#17253D" },
+    "mediumFallbacks": {
+      "comic": {
+        "dark": { "primary": "#1D4ED8", "secondary": "#93C5FD", "glow": "#3B82F6", "haze": "#0B1B4A", "ink": "#080D19" },
+        "light": { "primary": "#1E40AF", "secondary": "#1D4ED8", "glow": "#1E40AF", "haze": "#EAF0FA", "ink": "#17253D" }
+      },
+      "live-action": {
+        "dark": { "primary": "#B9380A", "secondary": "#FED7AA", "glow": "#F97316", "haze": "#211108", "ink": "#0D0907" },
+        "light": { "primary": "#9A3412", "secondary": "#C2410C", "glow": "#B9380A", "haze": "#F7EAE1", "ink": "#321E16" }
+      },
+      "animated": {
+        "dark": { "primary": "#059669", "secondary": "#A7F3D0", "glow": "#34D399", "haze": "#04201A", "ink": "#070E0B" },
+        "light": { "primary": "#065F46", "secondary": "#15803D", "glow": "#047857", "haze": "#EAF5EE", "ink": "#162B21" }
+      },
+      "series": {
+        "dark": { "primary": "#6D28D9", "secondary": "#C4B5FD", "glow": "#8B5CF6", "haze": "#1A0B33", "ink": "#0B0811" },
+        "light": { "primary": "#5B21B6", "secondary": "#4D7C0F", "glow": "#5B21B6", "haze": "#F2EDFA", "ink": "#241B32" }
+      }
+    }
+  }
+}

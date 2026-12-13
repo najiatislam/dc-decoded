@@ -23,6 +23,7 @@ import Navbar, { type ThemeMode } from '@/components/Navbar';
 import PageBackdrop, {
   type PageBackdropVariant,
 } from '@/components/PageBackdrop';
+import { LORE_NODES } from '@/data/dcLoreGraph';
 import { GLOSSARY_TERMS } from '@/data/glossary';
 import {
   getOverallProgressSummary,
@@ -30,6 +31,12 @@ import {
   getServerProgressSnapshot,
   subscribeProgress,
 } from '@/lib/progressStore';
+import {
+  getWorldStyle,
+  resolveWorld,
+  WORLD_REGISTRY,
+  type WorldId,
+} from '@/lib/worlds';
 
 export type ToastTone = 'info' | 'success' | 'gold';
 
@@ -71,6 +78,7 @@ const shieldListeners = new Set<() => void>();
 const shieldIntroListeners = new Set<() => void>();
 let themeChoiceInMemory: ThemeMode = 'system';
 let shieldIntroDismissedInMemory = false;
+let themeTransitionTimeout: number | undefined;
 
 function getPageBackdropVariant(pathname: string): PageBackdropVariant | null {
   switch (pathname) {
@@ -90,19 +98,19 @@ function getPageBackdropVariant(pathname: string): PageBackdropVariant | null {
   }
 }
 
-function getPageWorld(pathname: string) {
+function getPageWorld(pathname: string): WorldId {
   switch (pathname) {
     case '/explore':
-      return 'sky';
+      return 'sunlit-metropolis';
     case '/matrix':
-      return 'speed';
+      return 'speed-force';
     case '/tracks':
-      return 'willpower';
+      return 'willpower-green';
     case '/glossary':
     case '/about':
-      return 'cipher';
+      return 'grin-chaos';
     default:
-      return 'gotham';
+      return 'noir-gotham';
   }
 }
 
@@ -133,7 +141,18 @@ function applyTheme(choice: ThemeMode) {
         : 'light'
       : choice;
   const root = document.documentElement;
+  const previousTheme = root.getAttribute('data-theme');
   root.setAttribute('data-theme', resolved);
+  if (previousTheme && previousTheme !== resolved) {
+    root.setAttribute('data-theme-transition', 'true');
+    if (themeTransitionTimeout !== undefined) {
+      window.clearTimeout(themeTransitionTimeout);
+    }
+    themeTransitionTimeout = window.setTimeout(() => {
+      root.removeAttribute('data-theme-transition');
+      themeTransitionTimeout = undefined;
+    }, 200);
+  }
 
   const colorSchemeMeta =
     document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
@@ -386,7 +405,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
     [spoilerShield, shieldIntroDismissed, theme, showToast, setBackdropTrackSlug]
   );
   const pageBackdropVariant = getPageBackdropVariant(pathname);
-  const pageWorld = getPageWorld(pathname);
+  const activeNode = pathname.startsWith('/node/')
+    ? LORE_NODES.find((node) => node.id === pathname.slice('/node/'.length))
+    : undefined;
+  const activeWorld = activeNode
+    ? resolveWorld(activeNode)
+    : WORLD_REGISTRY[getPageWorld(pathname)];
   const isTrackRoute = pathname === '/tracks';
   const backdropTrackSlug = isTrackRoute ? trackBackdropSlug : undefined;
   const backdropKey = pageBackdropVariant
@@ -410,22 +434,32 @@ export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <AppShellContext.Provider value={contextValue}>
       <div
-        data-world={pageWorld}
+        data-world={activeWorld.id}
+        data-world-root=""
+        data-node-world={activeNode ? activeWorld.id : undefined}
         className="world-canvas relative isolate flex min-h-screen flex-col text-[var(--text-primary)]"
+        style={getWorldStyle(activeWorld)}
       >
-        <ViewTransition
-          key={backdropKey}
-          name="world-backdrop"
-          share="auto"
-          enter="auto"
-          default="none"
-        >
+        {pageBackdropVariant ? (
+          <ViewTransition
+            key={backdropKey}
+            name="world-backdrop"
+            share="auto"
+            enter="auto"
+            default="none"
+          >
+            <PageBackdrop
+              variant={pageBackdropVariant}
+              trackSlug={backdropTrackSlug}
+              active
+            />
+          </ViewTransition>
+        ) : (
           <PageBackdrop
-            variant={pageBackdropVariant ?? 'gotham'}
-            trackSlug={backdropTrackSlug}
-            active={pageBackdropVariant !== null}
+            variant="gotham"
+            active={false}
           />
-        </ViewTransition>
+        )}
         <Navbar
           spoilerShield={spoilerShield}
           onToggleSpoilerShield={contextValue.toggleSpoilerShield}
