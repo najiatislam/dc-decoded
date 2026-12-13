@@ -11,7 +11,10 @@ interface FooterProps {
 
 export default function Footer({ onOpenGlossaryDrawer }: FooterProps) {
   return (
-    <footer className="mt-auto border-t border-[var(--border)] bg-[var(--surface)] pb-20 nav:pb-0">
+    <footer
+      aria-label="Site information"
+      className="mt-auto border-t border-[var(--border)] bg-[var(--surface)] pb-20 nav:pb-0"
+    >
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
           {/* Brand & About */}

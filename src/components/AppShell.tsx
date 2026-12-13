@@ -355,6 +355,76 @@ export default function AppShell({ children }: { children: ReactNode }) {
   }, [theme]);
 
   useEffect(() => {
+    const main = document.getElementById('main-content');
+    if (!main || !('IntersectionObserver' in window)) return;
+
+    const observed = new WeakSet<Element>();
+    const revealDelays = new WeakMap<Element, number>();
+    let targetIndex = 0;
+    const revealSelector =
+      'section, article, .lore-poster-card, .home-portal-tile, .learning-track-step';
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          if (!reduceMotion.matches && entry.target instanceof HTMLElement) {
+            entry.target.animate(
+              [
+                { opacity: 0, transform: 'translateY(12px)' },
+                { opacity: 1, transform: 'translateY(0)' },
+              ],
+              {
+                duration: 240,
+                delay: revealDelays.get(entry.target) ?? 0,
+                easing: 'ease-out',
+                fill: 'both',
+              }
+            );
+          }
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.12 }
+    );
+
+    const observeSections = (root: Node) => {
+      const candidates: HTMLElement[] = [];
+      if (root instanceof HTMLElement && root.matches(revealSelector)) {
+        candidates.push(root);
+      }
+      if (
+        root instanceof Element ||
+        root instanceof Document ||
+        root instanceof DocumentFragment
+      ) {
+        candidates.push(...root.querySelectorAll<HTMLElement>(revealSelector));
+      }
+
+      for (const element of candidates) {
+        if (observed.has(element)) continue;
+        observed.add(element);
+        revealDelays.set(element, (targetIndex % 12) * 40);
+        targetIndex += 1;
+        observer.observe(element);
+      }
+    };
+
+    observeSections(main);
+    const mutationObserver = new MutationObserver((records) => {
+      for (const record of records) {
+        record.addedNodes.forEach(observeSections);
+      }
+    });
+    mutationObserver.observe(main, { childList: true, subtree: true });
+
+    return () => {
+      mutationObserver.disconnect();
+      observer.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -476,6 +546,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
         <main
           id="main-content"
+          tabIndex={-1}
+          aria-label="Main content"
           className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-24 sm:px-6 lg:py-8 nav:pb-8"
         >
           {children}

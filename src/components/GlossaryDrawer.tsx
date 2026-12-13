@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Search, Sparkles, X } from 'lucide-react';
+import SheetHandle from '@/components/SheetHandle';
+import useFocusTrap from '@/hooks/useFocusTrap';
 import { GLOSSARY_TERMS } from '@/data/glossary';
 import type { GlossaryTerm } from '@/types/lore';
 
@@ -20,6 +22,16 @@ export default function GlossaryDrawer({
 }: GlossaryDrawerProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const termRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const panelRef = useFocusTrap<HTMLElement>(isOpen);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -31,7 +43,11 @@ export default function GlossaryDrawer({
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('popstate', onClose);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('popstate', onClose);
+    };
   }, [isOpen, onClose]);
 
   useEffect(() => {
@@ -39,7 +55,12 @@ export default function GlossaryDrawer({
 
     const targetEl = termRefs.current[highlightedTermId];
     if (targetEl) {
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      targetEl.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'auto'
+          : 'smooth',
+        block: 'center',
+      });
     }
   }, [isOpen, highlightedTermId]);
 
@@ -66,7 +87,7 @@ export default function GlossaryDrawer({
 
   return (
     <div
-      className="fixed inset-x-0 top-[var(--header-height)] bottom-[var(--mobile-nav-height)] z-40 flex justify-end nav:bottom-0"
+      className="glossary-drawer fixed inset-x-0 top-[var(--header-height)] bottom-[var(--mobile-nav-height)] z-40 flex justify-end nav:bottom-0"
       role="dialog"
       aria-modal="true"
       aria-label="DC Lore Glossary"
@@ -80,7 +101,11 @@ export default function GlossaryDrawer({
       />
 
       {/* Slide-over Panel */}
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[var(--border)] bg-[var(--surface-subtle)] shadow-2xl">
+      <aside
+        ref={panelRef}
+        className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[var(--border)] bg-[var(--surface-subtle)] shadow-2xl"
+      >
+        <SheetHandle onDismiss={onClose} label="Close glossary sheet" />
         {/* Drawer Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
           <div className="flex items-center gap-3">
@@ -113,6 +138,7 @@ export default function GlossaryDrawer({
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
+              aria-label="Search glossary terms"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search terms (e.g. Crisis, Multiverse, DCAU)..."
@@ -178,6 +204,15 @@ export default function GlossaryDrawer({
                     termRefs.current[item.id] = el;
                   }}
                   onClick={() => onSelectTerm?.(item.id)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      onSelectTerm?.(item.id);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Highlight glossary term ${item.term}`}
                   className={`cursor-pointer rounded-xl border p-4 transition-all ${
                     isHighlighted
                       ? 'border-sky-400/70 bg-sky-500/10 ring-2 ring-sky-500/30'

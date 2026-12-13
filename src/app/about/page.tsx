@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   title: 'About, Sources & Privacy',
   description:
     'Learn how DC Decoded curates comics-to-screen continuity data, respects your browser privacy, and attributes TMDB and Metron.',
+  alternates: { canonical: '/about' },
 };
 
 export default function AboutPage() {

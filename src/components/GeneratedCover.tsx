@@ -59,9 +59,31 @@ export default function GeneratedCover({
         </g>
       )}
       {motif === 2 && (
-        <g fill={world.dark['--world-primary']} opacity=".42">
-          <path d="M20 20h145v145H20zM177 20h145v145H177zM20 177h145v145H20zM177 177h145v145H177z" />
-          <path d="M20 334h145v159H20zM177 334h145v159H177z" fill={world.dark['--world-secondary']} />
+        <g>
+          <path
+            d="M0 0h174l-31 89 47 82-58 110 33 104-50 128H0z"
+            fill={world.dark['--world-secondary']}
+            opacity=".58"
+          />
+          <path
+            d="M342 0H178l32 92-47 79 61 116-39 97 55 129h102z"
+            fill={world.dark['--world-primary']}
+            opacity=".72"
+          />
+          <path
+            d="M174 0l-31 89 47 82-58 110 33 104-50 128m63-513 32 92-47 79 61 116-39 97 55 129"
+            fill="none"
+            stroke={world.dark['--world-glow']}
+            strokeWidth="5"
+            opacity=".78"
+          />
+          <path
+            d="M160 177l-38 17m68 87 36-22m-80 126 36-14"
+            fill="none"
+            stroke={world.dark['--world-secondary']}
+            strokeWidth="3"
+            opacity=".85"
+          />
         </g>
       )}
       {motif === 3 && (

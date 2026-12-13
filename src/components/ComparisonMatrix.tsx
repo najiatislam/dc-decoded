@@ -201,7 +201,7 @@ export default function ComparisonMatrix({
     try {
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
-      showToast('Shareable comparison link copied!', 'success');
+      showToast('Link copied', 'success');
       window.setTimeout(() => setCopiedLink(false), 2200);
     } catch {
       showToast(`Copy link: ${url}`, 'info');
@@ -378,7 +378,7 @@ export default function ComparisonMatrix({
           {/* =============================================================== */}
           <section
             aria-label="Desktop side-by-side comparison table"
-            className="hidden overflow-auto rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] shadow-xl md:block md:max-h-[78vh]"
+            className="hidden overflow-auto rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)] shadow-xl min-[769px]:block min-[769px]:max-h-[78vh]"
           >
             <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left">
               <thead>
@@ -395,8 +395,8 @@ export default function ComparisonMatrix({
                       </span>
                     </div>
                     <Link href={`/node/${comic.id}`} className="mt-2.5 grid grid-cols-[64px_minmax(0,1fr)] gap-3">
-                      <span className="block aspect-[2/3] w-16 overflow-hidden rounded-lg border border-[var(--border)]">
-                        <PosterImage node={comic} width={342} sizes="64px" className="h-full w-full object-cover" />
+                      <span className="relative block aspect-[2/3] w-16 overflow-hidden rounded-lg border border-[var(--border)]">
+                        <PosterImage node={comic} width={342} sizes="64px" showSkeleton className="h-full w-full object-cover" />
                       </span>
                       <span>
                         <h2 className="text-lg font-extrabold text-slate-50">{comic.title}</h2>
@@ -445,8 +445,8 @@ export default function ComparisonMatrix({
                         </div>
 
                         <Link href={`/node/${screenNode.id}`} className="mt-2.5 grid grid-cols-[64px_minmax(0,1fr)] gap-3">
-                          <span className="block aspect-[2/3] w-16 overflow-hidden rounded-lg border border-[var(--border)]">
-                            <PosterImage node={screenNode} width={342} sizes="64px" className="h-full w-full object-cover" />
+                          <span className="relative block aspect-[2/3] w-16 overflow-hidden rounded-lg border border-[var(--border)]">
+                            <PosterImage node={screenNode} width={342} sizes="64px" showSkeleton className="h-full w-full object-cover" />
                           </span>
                           <span>
                             <h2 className="text-lg font-extrabold text-slate-50">{screenNode.title}</h2>
@@ -752,8 +752,31 @@ export default function ComparisonMatrix({
           {/* =============================================================== */}
           <section
             aria-label="Mobile stacked comparison cards"
-            className="space-y-4 md:hidden"
+            className="space-y-4 min-[769px]:hidden"
           >
+            <Link
+              href={`/node/${comic.id}`}
+              className="matrix-mobile-source-summary sticky top-[calc(var(--header-height)+8px)] z-30 grid grid-cols-[52px_minmax(0,1fr)] items-center gap-3 rounded-xl border border-sky-500/45 bg-[var(--surface)] p-3 shadow-lg backdrop-blur-md"
+            >
+              <span className="relative block aspect-[2/3] w-[52px] overflow-hidden rounded-lg border border-[var(--border)]">
+                <PosterImage
+                  node={comic}
+                  width={342}
+                  sizes="52px"
+                  showSkeleton
+                  className="h-full w-full object-cover"
+                />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[11px] font-bold tracking-wider text-[var(--accent-blue)] uppercase">
+                  Source comic · {comic.year}
+                </span>
+                <span className="mt-1 block line-clamp-2 text-sm font-bold text-[var(--text-primary)]">
+                  {comic.title}
+                </span>
+              </span>
+            </Link>
+
             {/* Stacked Source Comic Card */}
             <article className="rounded-2xl border border-sky-500/45 bg-[var(--surface)] p-4 shadow-lg">
               <div className="flex items-center justify-between gap-2">
@@ -764,8 +787,8 @@ export default function ComparisonMatrix({
               </div>
 
               <div className="mt-3 grid grid-cols-[88px_minmax(0,1fr)] gap-3">
-                <div className="aspect-[2/3] overflow-hidden rounded-xl border border-[var(--border)]">
-                  <PosterImage node={comic} width={342} sizes="88px" className="h-full w-full object-cover" />
+                <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-[var(--border)]">
+                  <PosterImage node={comic} width={342} sizes="88px" showSkeleton className="h-full w-full object-cover" />
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-slate-50">{comic.title}</h2>
@@ -855,8 +878,8 @@ export default function ComparisonMatrix({
                     </span>
                   </div>
                   <div className="mt-3 grid grid-cols-[88px_minmax(0,1fr)] gap-3">
-                    <div className="aspect-[2/3] overflow-hidden rounded-xl border border-[var(--border)]">
-                      <PosterImage node={screenNode} width={342} sizes="88px" className="h-full w-full object-cover" />
+                    <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-[var(--border)]">
+                      <PosterImage node={screenNode} width={342} sizes="88px" showSkeleton className="h-full w-full object-cover" />
                     </div>
                     <div>
                       <h3 className="text-base font-bold text-slate-50">{screenNode.title}</h3>
@@ -892,11 +915,12 @@ export default function ComparisonMatrix({
                         {[1, 2, 3, 4, 5].map((dot) => (
                           <span
                             key={dot}
-                            className={`h-2 w-2 rounded-full ${
+                            className={`fidelity-dot h-2 w-2 rounded-full ${
                               dot <= edge.fidelityScore
                                 ? 'bg-current ' + heat.badge
                                 : 'bg-[var(--border-hover)]'
                             }`}
+                            style={{ animationDelay: `${dot * 80}ms` }}
                           />
                         ))}
                       </div>

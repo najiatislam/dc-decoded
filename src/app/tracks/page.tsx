@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: 'Beginner Reading & Watch Tracks',
   description:
     'Follow curated, spoiler-safe reading and watch sequences for James Gunn’s DCU, Batman on screen, and Flashpoint multiverse resets.',
+  alternates: { canonical: '/tracks' },
 };
 
 export default function TracksPage() {

@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: 'Full Continuity Explorer',
   description:
     'Search, filter, and map DC Comics source arcs against live-action films, animated movies, and television series.',
+  alternates: { canonical: '/explore' },
 };
 
 export default function ExplorePage() {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
 import { Bebas_Neue, Inter, JetBrains_Mono } from "next/font/google";
+import Script from "next/script";
 import AppShell from "@/components/AppShell";
 import "./globals.css";
 
@@ -32,11 +33,16 @@ export const metadata: Metadata = {
   },
   description:
     "Explore how DC Comics arcs connect to live-action films, animated movies, and TV series across continuities with spoiler protection and fidelity breakdowns.",
+  alternates: {
+    canonical: '/',
+  },
   manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {
   colorScheme: "light dark",
+  themeColor: '#F6F1E7',
+  viewportFit: 'cover',
 };
 
 const themeInitScript = `
@@ -63,12 +69,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${inter.variable} ${bebasNeue.variable} ${jetBrainsMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
-        <meta name="theme-color" content="#070911" />
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <Script id="theme-init" strategy="beforeInteractive">
+          {themeInitScript}
+        </Script>
       </head>
       <body className="bg-corner-glow bg-halftone flex min-h-full flex-col bg-[var(--bg)] font-sans text-[var(--text-primary)]">
         <AppShell>{children}</AppShell>

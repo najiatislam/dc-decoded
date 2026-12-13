@@ -1,9 +1,12 @@
 'use client';
 
 import {
+  useEffect,
+  useRef,
   useMemo,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type FormEvent,
 } from 'react';
 import Link from 'next/link';
@@ -17,13 +20,18 @@ import {
   Home,
   Layers,
   Play,
+  Route,
   Search,
+  ShieldCheck,
   Shuffle,
   Sparkles,
   Users,
 } from 'lucide-react';
 import { useAppShell } from '@/components/AppShell';
 import LoreCard, { getNodeFidelityBadge } from '@/components/LoreCard';
+import PosterImage from '@/components/PosterImage';
+import WorldMotif from '@/components/WorldMotif';
+import { resolveWorld } from '@/lib/worlds';
 import { CONNECTION_EDGES, LORE_NODES } from '@/data/dcLoreGraph';
 import { LEARNING_TRACKS } from '@/data/learningTracks';
 import {
@@ -236,6 +244,59 @@ function PortalIcon({
     case 'characters':
       return <Users className={className} />;
   }
+}
+
+function AnimatedCounter({
+  value,
+  label,
+}: {
+  value: number;
+  label: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [display, setDisplay] = useState(value);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      return;
+    }
+
+    let started = false;
+    let frame = 0;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting) || started) return;
+        started = true;
+        const start = performance.now();
+        const duration = 1200;
+        const tick = (now: number) => {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          setDisplay(Math.round(value * eased));
+          if (progress < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+      },
+      { threshold: 0.35 }
+    );
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [value]);
+
+  return (
+    <div ref={ref} className="text-center">
+      <p className="font-numeric text-3xl font-bold tabular-nums text-[var(--text-primary)] sm:text-4xl">
+        {display}
+      </p>
+      <p className="mt-1 text-xs font-medium text-[var(--text-muted)]">{label}</p>
+    </div>
+  );
 }
 
 export default function EditorialHub({
@@ -836,7 +897,7 @@ export default function EditorialHub({
   // EDITORIAL LANDING PAGE (Default Guides Hub)
   // =========================================================================
   return (
-    <div className="space-y-8">
+    <div className="home-page space-y-8">
       {/* Hero Section with Artwork & Primary CTAs */}
       <section className="world-title-glow bg-corner-glow bg-halftone relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl sm:p-8 lg:px-10 lg:py-6">
         <div
@@ -854,6 +915,10 @@ export default function EditorialHub({
             <h1 className="font-display mt-4 text-4xl leading-none tracking-wide text-slate-50 uppercase sm:text-6xl">
               New to DC? Start here.
             </h1>
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Spoiler-safe</span>
+            </span>
 
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
               Decode how DC Comics graphic novels connect to live-action films,
@@ -890,6 +955,7 @@ export default function EditorialHub({
                 <input
                   type="text"
                   value={quickQuery}
+                  aria-label="Quick search stories"
                   onChange={(e) => setQuickQuery(e.target.value)}
                   placeholder="Quick search any comic, movie, series, or hero..."
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] py-2.5 pr-4 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:border-[var(--accent-gold)] focus:ring-1 focus:ring-[var(--accent-gold)]/40 focus:outline-none"
@@ -975,33 +1041,12 @@ export default function EditorialHub({
       {/* Live Stats Strip + Random Lore Discovery Button */}
       <section
         aria-label="Continuity statistics and random discovery"
-        className="bg-halftone flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+        className="bg-halftone flex flex-col gap-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-5 sm:flex-row sm:items-center sm:justify-between"
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-200 sm:text-sm">
-          <span className="text-[var(--text-muted)]">
-            <span className="font-numeric text-[var(--text-primary)]">
-              {LORE_NODES.length}
-            </span>{' '}
-            stories
-          </span>
-          <span aria-hidden="true" className="text-slate-600">
-            ·
-          </span>
-          <span className="text-[var(--text-muted)]">
-            <span className="font-numeric text-[var(--text-primary)]">
-              {adaptationCount}
-            </span>{' '}
-            adaptations
-          </span>
-          <span aria-hidden="true" className="text-slate-600">
-            ·
-          </span>
-          <span className="text-[var(--text-muted)]">
-            <span className="font-numeric text-[var(--text-primary)]">
-              {CONNECTION_EDGES.length}
-            </span>{' '}
-            connections
-          </span>
+        <div className="grid w-full max-w-xl grid-cols-3 gap-3">
+          <AnimatedCounter value={LORE_NODES.length} label="stories" />
+          <AnimatedCounter value={adaptationCount} label="adaptations" />
+          <AnimatedCounter value={CONNECTION_EDGES.length} label="connections" />
         </div>
 
         <button
@@ -1151,43 +1196,57 @@ export default function EditorialHub({
       {/* How It Works (3 Steps) */}
       <section
         aria-label="How DC Decoded works"
-        className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6"
+        className="home-section-rhythm rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-8 sm:px-8 sm:py-10"
       >
         <h2 className="font-display text-2xl tracking-wide text-slate-100 sm:text-3xl">
           How It Works
         </h2>
-        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="relative mt-7 grid grid-cols-1 items-start gap-8 md:grid-cols-3">
+          <span
+            aria-hidden="true"
+            className="absolute top-7 right-[16.6667%] left-[16.6667%] hidden border-t border-[var(--border-hover)] md:block"
+          />
           {[
             {
-              step: '1. Pick a story',
+              numeral: '01',
+              step: 'Pick a story',
               desc: 'Start with any movie, animated series, or comic arc via our Category Portals or Search.',
-              accent: 'text-sky-300 border-sky-500/35 bg-sky-500/10',
+              accent: 'border-sky-500/35 bg-sky-500/10 text-sky-300',
+              icon: Compass,
             },
             {
-              step: '2. See how it changed',
+              numeral: '02',
+              step: 'See how it changed',
               desc: 'Compare 5-dot Fidelity Scores, faithful comic beats, and screen deviations—with spoilers blurred.',
-              accent: 'text-[var(--text-secondary)] border-[var(--border)] bg-[var(--surface-raised)]',
+              accent: 'border-orange-500/35 bg-orange-500/10 text-orange-300',
+              icon: BookOpen,
             },
             {
-              step: '3. Follow a track',
+              numeral: '03',
+              step: 'Follow a track',
               desc: 'Check off curated Beginner Tracks to build continuity confidence and unlock local badges.',
-              accent: 'text-emerald-300 border-emerald-500/35 bg-emerald-500/10',
+              accent: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300',
+              icon: Route,
             },
-          ].map((item) => (
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
             <div
-              key={item.step}
-              className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4"
+              key={item.numeral}
+              className="relative grid grid-cols-[56px_minmax(0,1fr)] gap-4 md:flex md:flex-col md:items-center md:text-center"
             >
               <span
-                className={`inline-block rounded-lg border px-2.5 py-1 font-numeric text-xs font-bold ${item.accent}`}
+                className={`relative z-10 inline-flex h-14 w-14 items-center justify-center rounded-full border ${item.accent}`}
               >
-                {item.step}
+                <Icon className="h-5 w-5" />
               </span>
-              <p className="mt-2.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
-                {item.desc}
-              </p>
+              <div>
+                <p className="font-numeric text-xs font-bold tracking-wider text-[var(--text-muted)]">{item.numeral}</p>
+                <h3 className="mt-1 text-sm font-bold text-[var(--text-primary)] sm:text-base">{item.step}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">{item.desc}</p>
+              </div>
             </div>
-          ))}
+          ); })}
         </div>
       </section>
 
@@ -1211,9 +1270,9 @@ export default function EditorialHub({
           </Link>
         </div>
 
-        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4">
+        <div className="grid auto-rows-fr grid-cols-1 gap-5 overflow-x-auto pb-2 md:grid-cols-3 md:overflow-visible">
           {popularStartingNodes.map((node) => (
-            <div key={node.id} className="w-[260px] shrink-0 snap-start sm:w-auto">
+            <div key={node.id} className="min-w-0">
             <LoreCard
               key={node.id}
               node={node}
@@ -1246,52 +1305,69 @@ export default function EditorialHub({
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          {PORTAL_CARDS.map((portal) => (
-            <button
-              key={portal.id}
-              type="button"
-              onClick={() => handleOpenPortal(portal.id)}
-              className={`surface-card group flex flex-col justify-between rounded-2xl p-6 text-left shadow-lg transition-all hover:-translate-y-0.5 hover:bg-[var(--surface-raised)] ${portal.accentBorder}`}
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border ${portal.accentBg}`}
-                  >
-                    <PortalIcon portalId={portal.id} className="h-5 w-5" />
-                  </span>
-                  <span className="font-numeric text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                    {portal.eyebrow}
-                  </span>
-                </div>
-
-                <h3 className="font-display mt-5 text-xl font-extrabold tracking-tight text-slate-50 uppercase group-hover:text-sky-300">
-                  {portal.title}
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-400 sm:text-sm">
-                  {portal.description}
-                </p>
-
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {portal.highlights.map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-slate-300"
-                    >
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div
-                className={`mt-6 inline-flex items-center gap-2 border-t border-[var(--border)] pt-4 text-xs font-bold ${portal.accentText}`}
+          {PORTAL_CARDS.map((portal, portalIndex) => {
+            const portalNodeIds =
+              portal.id === 'universes'
+                ? ['superman-2025', 'batman-begins-2005', 'the-batman-2022']
+                : portal.id === 'comics'
+                  ? ['flashpoint-comic', 'watchmen-1986-comic', 'kingdom-come']
+                  : ['all-star-superman', 'the-flash-2023', 'the-batman-2022'];
+            const portalNodes = portalNodeIds
+              .map((id) => nodeMap.get(id))
+              .filter((node): node is LoreNode => Boolean(node));
+            const portalWorld = portalNodes[0]
+              ? resolveWorld(portalNodes[0])
+              : resolveWorld(LORE_NODES[0]);
+            return (
+              <button
+                key={portal.id}
+                type="button"
+                onClick={() => handleOpenPortal(portal.id)}
+                className="home-portal-tile group relative min-h-[320px] overflow-hidden rounded-2xl border border-[var(--border)] text-left shadow-lg"
+                style={{ '--portal-world': portalWorld.dark['--world-primary'] } as CSSProperties}
               >
-                <span>Open Chaptered Guide</span>
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-              </div>
-            </button>
-          ))}
+                <WorldMotif world={portalWorld} className="absolute inset-0 h-full w-full opacity-90" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/15" />
+                <div className="relative z-10 flex min-h-[320px] flex-col justify-between p-6">
+                  <div className="flex items-start justify-between">
+                    <span className="font-numeric text-3xl font-bold tabular-nums text-white/70">
+                      0{portalIndex + 1}
+                    </span>
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-black/25 text-white">
+                      <PortalIcon portalId={portal.id} className="h-5 w-5" />
+                    </span>
+                  </div>
+                  <div className="mt-auto">
+                    <div className="portal-poster-collage" aria-hidden="true">
+                      {portalNodes.slice(0, 3).map((node, index) => (
+                        <div key={node.id} className={`portal-poster portal-poster--${index + 1}`}>
+                          <PosterImage node={node} width={342} sizes="96px" showSkeleton className="h-full w-full object-cover" />
+                        </div>
+                      ))}
+                    </div>
+                    <h3 className="font-display mt-5 text-2xl tracking-wide text-white uppercase">
+                      {portal.title}
+                    </h3>
+                    <p className="mt-2 max-w-sm text-xs leading-relaxed text-slate-200 sm:text-sm">
+                      {portal.description}
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      {portal.highlights.slice(0, 3).map((item) => (
+                        <span key={item} className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
+                          <PortalIcon portalId={portal.id} className="h-3.5 w-3.5 text-slate-300" />
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="mt-5 inline-flex items-center gap-2 border-t border-white/20 pt-4 text-xs font-bold text-white">
+                      <span>Open Chaptered Guide</span>
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+                    </div>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
     </div>

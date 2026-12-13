@@ -33,16 +33,22 @@ function SunlitMotif() {
 function NeonRainMotif() {
   return (
     <>
-      <g fill="none" stroke="var(--world-secondary)" strokeWidth="2" opacity=".68">
+      <g fill="none" stroke="var(--world-secondary)" strokeWidth="2" opacity=".82">
         <path d="M0 228h1440M0 266h1440M0 298h1440" />
-        <path d="M210 216v54h128v-54zM1030 198v67h160v-67z" opacity=".65" />
       </g>
-      <path d="M1050 200h120v55h-120z" fill="var(--world-glow)" opacity=".17" />
-      <g stroke="var(--world-primary)" strokeWidth="2" opacity=".55">
+      <g fill="var(--world-glow)" opacity=".28">
+        <rect x="210" y="216" width="128" height="54" rx="4" />
+        <rect x="1030" y="198" width="160" height="67" rx="4" />
+      </g>
+      <g fill="var(--world-secondary)" opacity=".9">
+        <rect x="220" y="226" width="108" height="34" rx="3" />
+        <rect x="1042" y="209" width="136" height="45" rx="3" />
+      </g>
+      <g stroke="var(--world-primary)" strokeWidth="2" opacity=".82">
         {Array.from({ length: 24 }, (_, i) => <path key={i} d={`M${30 + i * 61} ${i % 3 * -15}l-20 92`} />)}
       </g>
-      <path d="M0 284c220-19 325 14 496 0s311-12 471 2 324 7 473-12v46H0z" fill="var(--world-glow)" opacity=".11" />
-      <path d="M0 324c149-19 212-2 344-15m182 12c130-15 209-5 310-15m175 9c154-13 253-7 429-21" fill="none" stroke="var(--world-secondary)" strokeWidth="4" opacity=".42" />
+      <path d="M0 284c220-19 325 14 496 0s311-12 471 2 324 7 473-12v46H0z" fill="var(--world-glow)" opacity=".24" />
+      <path d="M0 324c149-19 212-2 344-15m182 12c130-15 209-5 310-15m175 9c154-13 253-7 429-21" fill="none" stroke="var(--world-secondary)" strokeWidth="5" opacity=".72" />
     </>
   );
 }

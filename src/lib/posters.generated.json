@@ -53,6 +53,15 @@
     "year": 2013,
     "confidence": 1
   },
+  "dkr-animated-2012": {
+    "posterPath": "/rVr2Tdp2LcL3DheXUrVN345Myhg.jpg",
+    "backdropPath": "/1YaG52CwGY3pKh76OBlwX0ymncg.jpg",
+    "tmdbId": 123025,
+    "type": "movie",
+    "title": "Batman: The Dark Knight Returns, Part 1",
+    "year": 2012,
+    "confidence": 1
+  },
   "creature-commandos-2024": {
     "posterPath": "/bB3G6Ug1jfsOUptb0RJsqrgMVta.jpg",
     "backdropPath": "/y8T8BhptuHFPR0hCGcUSMyUfUfm.jpg",

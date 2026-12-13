@@ -12,15 +12,19 @@ export default function PosterImage({
   priority = false,
   className = '',
   sizes,
+  showSkeleton = false,
 }: {
   node: LoreNode;
   width?: 342 | 500 | 780;
   priority?: boolean;
   className?: string;
   sizes?: string;
+  showSkeleton?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failedNodeId, setFailedNodeId] = useState<string | null>(null);
+  const [loadedNodeId, setLoadedNodeId] = useState<string | null>(null);
   const poster = getPoster(node.id);
+  const failed = failedNodeId === node.id;
 
   if (!poster || failed) {
     return (
@@ -33,26 +37,42 @@ export default function PosterImage({
 
   const height = Math.round((width * 3) / 2);
   return (
-    <Image
-      src={poster.src(width)}
-      alt={
-        poster.credit === 'Open Library'
-          ? `Cover of ${node.title} (${node.year})`
-          : poster.alt
-      }
-      width={width}
-      height={height}
-      priority={priority}
-      sizes={sizes}
-      loading={priority ? undefined : 'lazy'}
-      placeholder="blur"
-      blurDataURL={SHARED_BLUR_DATA_URL}
-      onError={() => setFailed(true)}
-      onLoad={(event) => {
-        const image = event.currentTarget;
-        if (image.naturalWidth > 0 && image.naturalWidth < 100) setFailed(true);
-      }}
-      className={className}
-    />
+    <>
+      {showSkeleton && loadedNodeId !== node.id && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 flex flex-col gap-3 bg-[var(--surface-subtle)] p-3 motion-safe:animate-pulse motion-reduce:animate-none"
+        >
+          <span className="h-4 w-2/3 rounded bg-[var(--border)]" />
+          <span className="h-3 w-full rounded bg-[var(--border)]" />
+          <span className="h-3 w-4/5 rounded bg-[var(--border)]" />
+        </span>
+      )}
+      <Image
+        src={poster.src(width)}
+        alt={
+          poster.credit === 'Open Library'
+            ? `Cover of ${node.title} (${node.year})`
+            : poster.alt
+        }
+        width={width}
+        height={height}
+        priority={priority}
+        sizes={sizes}
+        loading={priority ? undefined : 'lazy'}
+        unoptimized={poster.credit === 'Open Library'}
+        placeholder="blur"
+        blurDataURL={SHARED_BLUR_DATA_URL}
+        onError={() => setFailedNodeId(node.id)}
+        onLoad={(event) => {
+          if (event.currentTarget.naturalWidth < 80) {
+            setFailedNodeId(node.id);
+          } else {
+            setLoadedNodeId(node.id);
+          }
+        }}
+        className={className}
+      />
+    </>
   );
 }

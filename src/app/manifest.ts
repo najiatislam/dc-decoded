@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Every DC story, explained. Beginner-first continuity guides, comic-to-screen fidelity comparisons, and spoiler-shielded lore.",
     start_url: "/",
     display: "standalone",
-    background_color: "#070911",
-    theme_color: "#070911",
+    background_color: "#F6F1E7",
+    theme_color: "#F6F1E7",
     icons: [
       {
         src: "/icon.svg",

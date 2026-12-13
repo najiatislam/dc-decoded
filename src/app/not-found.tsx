@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft, Compass } from 'lucide-react';
+import { ArrowLeft, Compass, Search } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 
 export default function NotFound() {
@@ -23,6 +23,33 @@ export default function NotFound() {
           graph. Head back Home to browse curated universes, comic
           eras, and character spotlights.
         </p>
+
+        <form action="/explore" method="get" className="mt-6">
+          <label htmlFor="not-found-search" className="sr-only">
+            Search stories
+          </label>
+          <div className="flex gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+              />
+              <input
+                id="not-found-search"
+                name="q"
+                type="search"
+                placeholder="Search comics, films, and series"
+                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] pr-3 pl-10 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)]"
+              />
+            </div>
+            <button
+              type="submit"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-[var(--accent-gold-fill)] bg-[var(--accent-gold-fill)] px-4 text-sm font-semibold text-[var(--text-on-accent)]"
+            >
+              Search
+            </button>
+          </div>
+        </form>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Link

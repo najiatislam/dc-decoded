@@ -1,26 +1,41 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  ArrowUpDown,
   Clock,
-  Filter,
   LayoutGrid,
-  Link2,
   Network,
   RotateCcw,
   Search,
-  Sparkles,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { useAppShell } from '@/components/AppShell';
+import SheetHandle from '@/components/SheetHandle';
 import LoreCard, { getNodeFidelityBadge } from '@/components/LoreCard';
-import NodeInspector, { MEDIUM_BADGE_STYLES } from '@/components/NodeInspector';
+import HeroStage from '@/components/HeroStage';
+import PosterImage from '@/components/PosterImage';
+import WorldMotif from '@/components/WorldMotif';
+import NodeInspector from '@/components/NodeInspector';
+import useFocusTrap from '@/hooks/useFocusTrap';
 import ReleaseTimeline from '@/components/ReleaseTimeline';
 import { CONNECTION_EDGES, LORE_NODES } from '@/data/dcLoreGraph';
 import { recordLastVisitedNode } from '@/lib/progressStore';
+import { resolveWorld, getWorldStyle, WORLD_REGISTRY } from '@/lib/worlds';
+import { getPoster } from '@/lib/posters';
+import {
+  EXPLORER_GROUP_DESCRIPTIONS,
+  type ExplorerGroupMode,
+} from '@/lib/explorerGroups';
 import type {
   ConnectionEdge,
   ContinuityUniverse,
@@ -127,9 +142,6 @@ export default function ExplorerClient() {
   )
     ? (rawUniverse as 'All' | ContinuityUniverse)
     : 'All';
-  const rawNode = searchParams.get('node');
-  const initialNodeId =
-    rawNode && LORE_NODES.some((n) => n.id === rawNode) ? rawNode : null;
   const rawView = searchParams.get('view');
   const initialView: ExplorerViewMode =
     rawView === 'map' || rawView === 'timeline' ? rawView : 'grid';
@@ -146,6 +158,27 @@ export default function ExplorerClient() {
       return 'posters';
     }
   });
+  const [groupMode, setGroupMode] = useState<ExplorerGroupMode>(() => {
+    if (typeof window === 'undefined') return 'universe';
+    try {
+      const stored = window.localStorage.getItem('dc-decoded-group-v1');
+      return stored === 'none' || stored === 'medium' ? stored : 'universe';
+    } catch {
+      return 'universe';
+    }
+  });
+  const [backdropMode, setBackdropMode] = useState<'full' | 'subtle' | 'off'>(() => {
+    if (typeof window === 'undefined') return 'full';
+    try {
+      const stored = window.localStorage.getItem('dc-decoded-backdrop-v1');
+      return stored === 'subtle' || stored === 'off' ? stored : 'full';
+    } catch {
+      return 'full';
+    }
+  });
+  const reactiveGridRef = useRef<HTMLDivElement>(null);
+  const reactiveTimerRef = useRef<number | null>(null);
+  const resetTimerRef = useRef<number | null>(null);
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
   const [sortOption, setSortOption] = useState<SortOption>('year-desc');
   const [searchQuery, setSearchQuery] = useState(initialQuery);
@@ -155,9 +188,49 @@ export default function ExplorerClient() {
   const [selectedUniverse, setSelectedUniverse] = useState<
     'All' | ContinuityUniverse
   >(initialUniverse);
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(
-    initialNodeId
-  );
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersPanelRef = useFocusTrap<HTMLDivElement>(filtersOpen);
+  const [hintVisible, setHintVisible] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.localStorage.getItem('dc-decoded-hint-v1') !== 'dismissed';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const closeFilters = (event: Event) => {
+      if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
+      event.preventDefault();
+      setFiltersOpen(false);
+    };
+    window.addEventListener('keydown', closeFilters);
+    window.addEventListener('popstate', closeFilters);
+    return () => {
+      window.removeEventListener('keydown', closeFilters);
+      window.removeEventListener('popstate', closeFilters);
+    };
+  }, [filtersOpen]);
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const mobileSheet = window.matchMedia('(max-width: 767px)');
+    const previousOverflow = document.body.style.overflow;
+    const syncScrollLock = () => {
+      document.body.style.overflow = mobileSheet.matches
+        ? 'hidden'
+        : previousOverflow;
+    };
+    syncScrollLock();
+    mobileSheet.addEventListener('change', syncScrollLock);
+    return () => {
+      mobileSheet.removeEventListener('change', syncScrollLock);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [filtersOpen]);
 
 
   const syncUrlParams = useCallback(
@@ -195,15 +268,70 @@ export default function ExplorerClient() {
     ]
   );
 
+  const closeInspector = useCallback(() => {
+    setSelectedNodeId(null);
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('node')) return;
+    url.searchParams.delete('node');
+    const query = url.searchParams.toString();
+    router.replace(
+      `${url.pathname}${query ? `?${query}` : ''}${url.hash}`,
+      { scroll: false }
+    );
+  }, [router]);
+
+  useEffect(() => {
+    startTransition(() => setSelectedNodeId(null));
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('node')) return;
+    url.searchParams.delete('node');
+    const query = url.searchParams.toString();
+    router.replace(
+      `${url.pathname}${query ? `?${query}` : ''}${url.hash}`,
+      { scroll: false }
+    );
+  }, [pathname, router]);
+
+  useEffect(() => {
+    if (!selectedNodeId || pathname !== '/explore') return;
+
+    const previousOverflow = document.body.style.overflow;
+    const mobileDrawer = window.matchMedia('(max-width: 1023px)');
+    const syncBodyScroll = () => {
+      document.body.style.overflow = mobileDrawer.matches
+        ? 'hidden'
+        : previousOverflow;
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeInspector();
+    };
+    const handlePopState = () => closeInspector();
+
+    syncBodyScroll();
+    mobileDrawer.addEventListener('change', syncBodyScroll);
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      mobileDrawer.removeEventListener('change', syncBodyScroll);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('popstate', handlePopState);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [selectedNodeId, pathname, closeInspector]);
+
   const nodeMap = useMemo(
     () => new Map(LORE_NODES.map((node) => [node.id, node])),
     []
   );
 
   const selectedNode = useMemo(
-    () => (selectedNodeId ? nodeMap.get(selectedNodeId) ?? null : null),
-    [nodeMap, selectedNodeId]
+    () =>
+      pathname === '/explore' && selectedNodeId
+        ? nodeMap.get(selectedNodeId) ?? null
+        : null,
+    [nodeMap, pathname, selectedNodeId]
   );
+  const mobileInspectorRef = useFocusTrap<HTMLDivElement>(Boolean(selectedNode));
 
   const connectionCountMap = useMemo(() => {
     const counts = new Map<string, number>();
@@ -301,6 +429,24 @@ export default function ExplorerClient() {
     });
   }, [baseMatchingNodes, maxFidelityByNode, searchQuery, selectedMedium, sortOption]);
 
+  const groupedNodes = useMemo(() => {
+    if (groupMode === 'none' || filteredNodes.length < 6) {
+      return [{ key: 'all', label: 'All Stories', nodes: filteredNodes }];
+    }
+    const groups = new Map<string, LoreNode[]>();
+    for (const node of filteredNodes) {
+      const key = groupMode === 'universe' ? node.universe : node.medium;
+      const list = groups.get(key) ?? [];
+      list.push(node);
+      groups.set(key, list);
+    }
+    return [...groups.entries()].map(([key, nodes]) => ({
+      key,
+      label: key,
+      nodes,
+    }));
+  }, [filteredNodes, groupMode]);
+
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
     scopeFilter !== 'all' ||
@@ -337,37 +483,95 @@ export default function ExplorerClient() {
     syncUrlParams({ view });
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Page Title */}
-      <div className="world-title-glow flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-display text-3xl tracking-wide text-[var(--text-primary)] sm:text-4xl">
-            Full Continuity Explorer
-          </h1>
-          <p className="text-xs text-[var(--text-muted)] sm:text-sm">
-            Filter all {LORE_NODES.length} comics, films, and series across Card
-            Grid, Interactive Node Map, or Release Timeline.
-          </p>
-        </div>
-      </div>
+  const applyReactiveWorld = (node: LoreNode) => {
+    if (backdropMode !== 'full') return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wrapper = reactiveGridRef.current;
+    if (!wrapper) return;
+    if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+    if (reactiveTimerRef.current) window.clearTimeout(reactiveTimerRef.current);
+    reactiveTimerRef.current = window.setTimeout(() => {
+      const world = resolveWorld(node);
+      const style = getWorldStyle(world);
+      for (const [property, value] of Object.entries(style)) {
+        if (typeof value === 'string') wrapper.style.setProperty(property, value);
+      }
+      wrapper.setAttribute('data-reactive-world', world.id);
+      wrapper.style.setProperty('--reactive-duration', reduced ? '0ms' : '400ms');
+    }, reduced ? 0 : 120);
+  };
 
-      {/* Search, 3-Way View Switcher, Sort & Filter Controls */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          {/* Fuzzy Search Input */}
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+  const resetReactiveWorld = () => {
+    if (backdropMode !== 'full') return;
+    if (reactiveTimerRef.current) window.clearTimeout(reactiveTimerRef.current);
+    if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+    resetTimerRef.current = window.setTimeout(() => {
+      const wrapper = reactiveGridRef.current;
+      if (!wrapper) return;
+      wrapper.removeAttribute('data-reactive-world');
+      const style = getWorldStyle(WORLD_REGISTRY['rift-multiverse']);
+      for (const [property, value] of Object.entries(style)) {
+        if (typeof value === 'string') wrapper.style.removeProperty(property);
+      }
+    }, 600);
+  };
+
+  const activeFilterCount =
+    (searchQuery.trim() ? 1 : 0) +
+    (scopeFilter !== 'all' ? 1 : 0) +
+    (selectedMedium !== 'All' ? 1 : 0) +
+    (selectedUniverse !== 'All' ? 1 : 0);
+  const ActiveViewIcon =
+    explorerView === 'map'
+      ? Network
+      : explorerView === 'timeline'
+        ? Clock
+        : LayoutGrid;
+
+  return (
+    <div
+      ref={reactiveGridRef}
+      className={`explorer-reactive explorer-backdrop--${backdropMode} space-y-6`}
+    >
+      <HeroStage
+        title="Full Continuity Explorer"
+        subtitle="Search and filter every comic, film and series, in grid, map or timeline view."
+        stats={`${filteredNodes.length} stories · ${CONNECTION_EDGES.length} relationships`}
+        hint={hintVisible && (
+          <>
+            <span>Tip: Hover, focus, or tap a story to illuminate its world.</span>
+            <button
+              type="button"
+              onClick={() => {
+                setHintVisible(false);
+                try {
+                  window.localStorage.setItem('dc-decoded-hint-v1', 'dismissed');
+                } catch {}
+              }}
+              aria-label="Dismiss explorer hint"
+              className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </>
+        )}
+      />
+
+      <section className="explorer-control-bar relative z-40" aria-label="Explorer toolbar">
+        <div className="explorer-toolbar-inner flex h-14 items-center gap-2 px-3 sm:h-16">
+          <div className="relative min-w-[240px] flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
               value={searchQuery}
+              aria-label="Search stories"
               onChange={(e) => {
                 const val = e.target.value;
                 setSearchQuery(val);
                 syncUrlParams({ q: val });
               }}
-              placeholder="Fuzzy search titles, creators, characters, or years (e.g. Flashpoint, Gunn, 2025)..."
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] py-2.5 pr-9 pl-10 text-sm text-slate-100 placeholder-slate-500 focus:border-[var(--accent-gold)] focus:ring-1 focus:ring-[var(--accent-gold)]/40 focus:outline-none"
+              placeholder="Search heroes, movies, comics…"
+              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] pr-9 pl-9 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent-gold)] focus:outline-none"
             />
             {searchQuery && (
               <button
@@ -377,237 +581,201 @@ export default function ExplorerClient() {
                   syncUrlParams({ q: '' });
                 }}
                 aria-label="Clear search query"
-                className="absolute top-1/2 right-3 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-200"
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-[var(--text-muted)]"
               >
                 <X className="h-4 w-4" />
               </button>
             )}
           </div>
 
-          {/* 3-Way View Switcher + Universe + Sort + Clear All */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {explorerView === 'grid' && (
-              <div
-                role="group"
-                aria-label="Explorer card density"
-                className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1"
-              >
-                {(['posters', 'compact'] as const).map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    aria-pressed={density === option}
-                    onClick={() => {
-                      setDensity(option);
-                      try {
-                        window.localStorage.setItem('dc-decoded-density-v1', option);
-                      } catch {
-                        // Density preference may be unavailable in private storage.
-                      }
-                    }}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                      density === option
-                        ? 'bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]'
-                        : 'text-[var(--text-muted)]'
-                    }`}
-                  >
-                    {option === 'posters' ? 'Posters' : 'Compact'}
-                  </button>
-                ))}
-              </div>
-            )}
-            {/* 3-way View Switcher */}
-            <div
-              role="group"
+          <div className="explorer-view-select">
+            <ActiveViewIcon aria-hidden="true" className="h-4 w-4" />
+            <select
               aria-label="Explorer layout mode"
-              className="inline-flex flex-wrap items-center rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1"
+              value={explorerView}
+              onChange={(event) =>
+                handleSwitchView(event.target.value as ExplorerViewMode)
+              }
             >
-              <button
-                type="button"
-                onClick={() => handleSwitchView('grid')}
-                aria-pressed={explorerView === 'grid'}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
-                  explorerView === 'grid'
-                    ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-500/40'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                <span>Card Grid</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSwitchView('map')}
-                aria-pressed={explorerView === 'map'}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
-                  explorerView === 'map'
-                    ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-500/40'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Network className="h-3.5 w-3.5" />
-                <span>Visual Node Map</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSwitchView('timeline')}
-                aria-pressed={explorerView === 'timeline'}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
-                  explorerView === 'timeline'
-                    ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-500/40'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Clock className="h-3.5 w-3.5" />
-                <span>Release Timeline</span>
-              </button>
-            </div>
-
-            {/* Universe Dropdown */}
-            <label className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs text-slate-400">
-              <Filter className="h-3.5 w-3.5 text-sky-400" />
-              <span className="sr-only">Filter by Continuity Universe</span>
-              <select
-                value={selectedUniverse}
-                onChange={(e) => {
-                  const val = e.target.value as 'All' | ContinuityUniverse;
-                  setSelectedUniverse(val);
-                  syncUrlParams({ universe: val });
-                }}
-                className="bg-transparent text-xs font-medium text-slate-200 focus:outline-none sm:text-sm"
-              >
-                {UNIVERSE_OPTIONS.map((universe) => (
-                  <option
-                    key={universe}
-                    value={universe}
-                    className="bg-[var(--surface)] text-slate-100"
-                  >
-                    {universe === 'All' ? 'All Universes' : universe}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {/* Sort Selector */}
-            <label className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs text-slate-400">
-              <ArrowUpDown className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
-              <span className="sr-only">Sort stories</span>
-              <select
-                value={sortOption}
-                onChange={(e) => setSortOption(e.target.value as SortOption)}
-                className="bg-transparent text-xs font-medium text-slate-200 focus:outline-none sm:text-sm"
-              >
-                {SORT_OPTIONS.map((opt) => (
-                  <option
-                    key={opt.id}
-                    value={opt.id}
-                    className="bg-[var(--surface)] text-slate-100"
-                  >
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {/* Visible Clear All Button */}
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 transition-colors hover:bg-rose-500/25"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Clear all</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Quick Scope & MediumType Filter Chips with Live Counts */}
-        <div className="mt-4 flex flex-col gap-3 border-t border-[var(--border)] pt-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="group"
-              aria-label="Quick scope filter"
-              className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] p-0.5"
-            >
-              {SCOPE_FILTERS.map((scope) => {
-                const isScopeActive = scopeFilter === scope.id;
-                return (
-                  <button
-                    key={scope.id}
-                    type="button"
-                    onClick={() => setScopeFilter(scope.id)}
-                    aria-pressed={isScopeActive}
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold transition-all ${
-                      isScopeActive
-                        ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-500/40'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {scope.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <span
-              aria-hidden="true"
-              className="hidden h-4 w-px bg-[var(--border)] sm:inline-block"
-            />
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {MEDIUM_FILTERS.map((medium) => {
-                const isActive = selectedMedium === medium;
-                const mediumDot =
-                  medium === 'All' ? null : MEDIUM_BADGE_STYLES[medium].dot;
-                const liveCount = mediumLiveCounts[medium] ?? 0;
-
-                return (
-                  <button
-                    key={medium}
-                    type="button"
-                    onClick={() => {
-                      setSelectedMedium(medium);
-                      syncUrlParams({ medium });
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all ${
-                      isActive
-                        ? 'border-sky-400/60 bg-sky-500/15 text-sky-200 shadow-sm'
-                        : 'border-[var(--border)] bg-[var(--surface-subtle)] text-slate-400 hover:border-[var(--border-hover)] hover:text-slate-200'
-                    }`}
-                  >
-                    {mediumDot && (
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${mediumDot}`}
-                      />
-                    )}
-                    <span>
-                      {medium === 'All' ? 'All' : medium}{' '}
-                      <span className="font-numeric opacity-80">
-                        ({liveCount})
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+              <option value="grid">Grid</option>
+              <option value="map">Map</option>
+              <option value="timeline">Timeline</option>
+            </select>
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-slate-400">
-            <span>
-              Showing{' '}
-              <strong className="text-slate-200">{filteredNodes.length}</strong>{' '}
-              of {LORE_NODES.length} stories
-            </span>
-            {selectedNode && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-medium text-cyan-300">
-                <Link2 className="h-3 w-3" />
-                {connectedToSelectedMap.size} connected
+          <div role="group" aria-label="Explorer layout mode" className="explorer-layout-mode-group flex shrink-0 items-center rounded-xl border border-[var(--border)] p-1">
+            {([
+              { id: 'grid', icon: LayoutGrid, label: 'Grid' },
+              { id: 'map', icon: Network, label: 'Map' },
+              { id: 'timeline', icon: Clock, label: 'Timeline' },
+            ] as const).map((view) => {
+              const Icon = view.icon;
+              return (
+                <button
+                  key={view.id}
+                  type="button"
+                  onClick={() => handleSwitchView(view.id)}
+                  aria-label={view.label}
+                  aria-pressed={explorerView === view.id}
+                  title={view.label}
+                  className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${
+                    explorerView === view.id
+                      ? 'bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]'
+                      : 'text-[var(--text-muted)]'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span className="explorer-view-label">{view.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            aria-controls="explorer-filters"
+            aria-label={filtersOpen ? 'Close Explorer filters' : 'Open Explorer filters'}
+            className="explorer-filter-button inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-[var(--border)] px-3 text-xs font-semibold text-[var(--text-primary)]"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            <span className="explorer-filter-label">Filters</span>
+            {activeFilterCount > 0 && (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent-gold)] px-1 font-numeric text-[10px] text-[var(--bg)]">
+                {activeFilterCount}
               </span>
             )}
-          </div>
+          </button>
         </div>
+
+        {filtersOpen && (
+          <div
+            ref={filtersPanelRef}
+            id="explorer-filters"
+            className="explorer-filter-popover"
+            role="dialog"
+            aria-label="Explorer filters"
+          >
+            <SheetHandle
+              onDismiss={() => setFiltersOpen(false)}
+              label="Close filters sheet"
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-xs font-semibold text-[var(--text-secondary)]">
+                Universe
+                <select
+                  value={selectedUniverse}
+                  onChange={(e) => {
+                    const val = e.target.value as 'All' | ContinuityUniverse;
+                    setSelectedUniverse(val);
+                    syncUrlParams({ universe: val });
+                  }}
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-3 text-sm"
+                >
+                  {UNIVERSE_OPTIONS.map((universe) => (
+                    <option key={universe} value={universe} className="bg-[var(--surface)]">
+                      {universe === 'All' ? 'All Universes' : universe}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="text-xs font-semibold text-[var(--text-secondary)]">
+                Sort
+                <select
+                  value={sortOption}
+                  onChange={(e) => setSortOption(e.target.value as SortOption)}
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-3 text-sm"
+                >
+                  {SORT_OPTIONS.map((option) => (
+                    <option key={option.id} value={option.id} className="bg-[var(--surface)]">
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              <div>
+                <p className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">Scope</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {SCOPE_FILTERS.map((scope) => (
+                    <button
+                      key={scope.id}
+                      type="button"
+                      onClick={() => setScopeFilter(scope.id)}
+                      aria-pressed={scopeFilter === scope.id}
+                      className={`rounded-lg border px-2.5 py-1.5 text-xs ${scopeFilter === scope.id ? 'border-[var(--accent-gold)] text-[var(--accent-gold)]' : 'border-[var(--border)] text-[var(--text-muted)]'}`}
+                    >
+                      {scope.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">Group by</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['none', 'universe', 'medium'] as const).map((option) => (
+                    <button key={option} type="button" onClick={() => {
+                      setGroupMode(option);
+                      try { window.localStorage.setItem('dc-decoded-group-v1', option); } catch {}
+                    }} aria-pressed={groupMode === option} className={`rounded-lg border px-2.5 py-1.5 text-xs ${groupMode === option ? 'border-[var(--accent-gold)] text-[var(--accent-gold)]' : 'border-[var(--border)] text-[var(--text-muted)]'}`}>
+                      {option === 'none' ? 'None' : option === 'universe' ? 'Universe' : 'Medium'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">Background</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['full', 'subtle', 'off'] as const).map((option) => (
+                    <button key={option} type="button" onClick={() => {
+                      setBackdropMode(option);
+                      try { window.localStorage.setItem('dc-decoded-backdrop-v1', option); } catch {}
+                    }} aria-pressed={backdropMode === option} className={`rounded-lg border px-2.5 py-1.5 text-xs ${backdropMode === option ? 'border-[var(--accent-gold)] text-[var(--accent-gold)]' : 'border-[var(--border)] text-[var(--text-muted)]'}`}>
+                      {option === 'full' ? 'Full' : option === 'subtle' ? 'Subtle' : 'Off'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">Density</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['posters', 'compact'] as const).map((option) => (
+                    <button key={option} type="button" onClick={() => {
+                      setDensity(option);
+                      try { window.localStorage.setItem('dc-decoded-density-v1', option); } catch {}
+                    }} aria-pressed={density === option} className={`rounded-lg border px-2.5 py-1.5 text-xs ${density === option ? 'border-[var(--accent-gold)] text-[var(--accent-gold)]' : 'border-[var(--border)] text-[var(--text-muted)]'}`}>
+                      {option === 'posters' ? 'Posters' : 'Compact'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {MEDIUM_FILTERS.map((medium) => (
+                <button key={medium} type="button" onClick={() => {
+                  setSelectedMedium(medium);
+                  syncUrlParams({ medium });
+                }} aria-pressed={selectedMedium === medium} className={`rounded-full border px-3 py-1.5 text-xs ${selectedMedium === medium ? 'border-[var(--accent-gold)] text-[var(--accent-gold)]' : 'border-[var(--border)] text-[var(--text-muted)]'}`}>
+                  {medium === 'All' ? 'All' : medium} ({mediumLiveCounts[medium] ?? 0})
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3">
+              <span className="text-xs text-[var(--text-muted)]">{filteredNodes.length} matching stories</span>
+              {hasActiveFilters && (
+                <button type="button" onClick={handleResetFilters} className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                  Clear all
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Main Content + Inspector Split Layout */}
@@ -620,18 +788,6 @@ export default function ExplorerClient() {
           aria-label="Lore nodes view"
           className={selectedNode ? 'lg:col-span-7 xl:col-span-7' : ''}
         >
-          {!selectedNode && explorerView === 'grid' && (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs text-slate-300">
-              <span className="inline-flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-sky-400" />
-                Select any poster card to illuminate its direct continuity links
-                and open the Lore Inspector.
-              </span>
-              <span className="text-slate-400">
-                {CONNECTION_EDGES.length} mapped relationships
-              </span>
-            </div>
-          )}
 
           {filteredNodes.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-12 text-center">
@@ -667,36 +823,105 @@ export default function ExplorerClient() {
             />
           ) : (
             <div
-              className={`grid gap-4 ${
-                selectedNode
-                  ? 'grid-cols-1 sm:grid-cols-2'
-                  : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
-              }`}
+              className="explorer-card-grid space-y-8"
+              onPointerOver={(event) => {
+                const target = (event.target as HTMLElement).closest<HTMLElement>('[data-node-id]');
+                const nodeId = target?.dataset.nodeId;
+                const node = nodeId ? nodeMap.get(nodeId) : undefined;
+                if (node) applyReactiveWorld(node);
+              }}
+              onPointerLeave={resetReactiveWorld}
+              onFocusCapture={(event) => {
+                const target = (event.target as HTMLElement).closest<HTMLElement>('[data-node-id]');
+                const nodeId = target?.dataset.nodeId;
+                const node = nodeId ? nodeMap.get(nodeId) : undefined;
+                if (node) applyReactiveWorld(node);
+              }}
+              onBlurCapture={resetReactiveWorld}
+              onClick={(event) => {
+                if (!window.matchMedia('(hover: none)').matches) return;
+                const target = (event.target as HTMLElement).closest<HTMLElement>('[data-node-id]');
+                const nodeId = target?.dataset.nodeId;
+                const node = nodeId ? nodeMap.get(nodeId) : undefined;
+                if (node) applyReactiveWorld(node);
+              }}
             >
-              {filteredNodes.map((node: LoreNode) => {
-                const isSelected = node.id === selectedNodeId;
-                const relations = connectedToSelectedMap.get(node.id);
-                const isConnected = Boolean(relations && relations.length > 0);
-                const isDimmed =
-                  selectedNode !== null && !isSelected && !isConnected;
-
+              {groupedNodes.map((group) => {
+                const representative = group.nodes[0];
+                const world = representative ? resolveWorld(representative) : WORLD_REGISTRY['rift-multiverse'];
+                const showBanner = groupMode !== 'none' && filteredNodes.length >= 6;
+                const bannerNodes = group.nodes
+                  .map((node) => ({ node, poster: getPoster(node.id) }))
+                  .sort((a, b) => {
+                    const rank = (poster: typeof a.poster) =>
+                      poster?.credit === 'TMDB' ? 0 : poster ? 1 : 2;
+                    return rank(a.poster) - rank(b.poster);
+                  })
+                  .slice(0, 3)
+                  .map(({ node }) => node);
                 return (
-                  <LoreCard
-                    key={node.id}
-                    node={node}
-                    compact={density === 'compact'}
-                    isSelected={isSelected}
-                    isDimmed={isDimmed}
-                    connectionCount={connectionCountMap.get(node.id) ?? 0}
-                    fidelityBadge={getNodeFidelityBadge(
-                      node,
-                      CONNECTION_EDGES,
-                      nodeMap
+                  <section key={group.key} className="space-y-6">
+                    {showBanner && (
+                      <header className="explorer-chapter-banner" aria-labelledby={`chapter-${group.key.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}>
+                        <div className="explorer-chapter-art" aria-hidden="true">
+                          <WorldMotif world={world} className="explorer-chapter-motif" />
+                          <div className="explorer-chapter-poster-fan">
+                            {bannerNodes.map((node, index) => (
+                              <div key={node.id} className={`explorer-chapter-poster explorer-chapter-poster--${index + 1}`}>
+                                <PosterImage node={node} width={342} sizes="72px" className="h-full w-full object-cover" />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="explorer-chapter-scrim" />
+                        <div className="relative z-10">
+                          <h2
+                            id={`chapter-${group.key.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}
+                            className="font-display text-3xl tracking-wide text-[var(--text-primary)]"
+                          >
+                            {group.label}
+                          </h2>
+                          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                            {EXPLORER_GROUP_DESCRIPTIONS[group.label] ?? `${group.label}: ${group.nodes.length} story entries.`}
+                          </p>
+                          <p className="mt-2 font-numeric text-xs text-[var(--text-muted)]">
+                            {group.nodes.length} {group.nodes.length === 1 ? 'story' : 'stories'}
+                          </p>
+                        </div>
+                      </header>
                     )}
-                    connectedRelations={relations}
-                    highlightQuery={searchQuery}
-                    onSelect={handleSelectNode}
-                  />
+                    <div
+                      data-density={density}
+                      className={`explorer-group-grid grid gap-4 sm:gap-6 lg:gap-8 ${
+                        selectedNode
+                          ? 'grid-cols-1 sm:grid-cols-2'
+                          : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                      }`}
+                    >
+                      {group.nodes.map((node: LoreNode, nodeIndex) => {
+                        const isSelected = node.id === selectedNodeId;
+                        const relations = connectedToSelectedMap.get(node.id);
+                        const isConnected = Boolean(relations && relations.length > 0);
+                        const isDimmed =
+                          selectedNode !== null && !isSelected && !isConnected;
+                        return (
+                          <LoreCard
+                            key={node.id}
+                            node={node}
+                            priority={group === groupedNodes[0] && nodeIndex === 0}
+                            compact={density === 'compact'}
+                            isSelected={isSelected}
+                            isDimmed={isDimmed}
+                            connectionCount={connectionCountMap.get(node.id) ?? 0}
+                            fidelityBadge={getNodeFidelityBadge(node, CONNECTION_EDGES, nodeMap)}
+                            connectedRelations={relations}
+                            highlightQuery={searchQuery}
+                            onSelect={handleSelectNode}
+                          />
+                        );
+                      })}
+                    </div>
+                  </section>
                 );
               })}
             </div>
@@ -714,10 +939,7 @@ export default function ExplorerClient() {
                 spoilerShield={spoilerShield}
                 onSelectNode={handleJumpToNode}
                 onOpenGlossaryTerm={(termId) => openGlossaryDrawer(termId)}
-                onClose={() => {
-                  setSelectedNodeId(null);
-                  syncUrlParams({ node: null });
-                }}
+                onClose={closeInspector}
               />
             </div>
           </div>
@@ -726,8 +948,22 @@ export default function ExplorerClient() {
 
       {/* Mobile / Tablet Slide-Over Inspector */}
       {selectedNode && (
-        <div className="fixed inset-x-0 top-[var(--header-height)] bottom-[var(--mobile-nav-height)] z-40 flex items-end justify-center bg-black/75 p-3 backdrop-blur-xs nav:bottom-0 sm:items-center lg:hidden">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Lore details for ${selectedNode.title}`}
+          className="fixed inset-x-0 top-[var(--header-height)] bottom-[var(--mobile-nav-height)] z-40 flex items-end justify-center p-3 nav:bottom-0 sm:items-center lg:hidden"
+        >
+          <button
+            type="button"
+            aria-label="Close lore inspector drawer"
+            onClick={closeInspector}
+            className="absolute inset-0 bg-black/75 backdrop-blur-xs"
+          />
+          <div
+            ref={mobileInspectorRef}
+            className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl"
+          >
             <NodeInspector
               node={selectedNode}
               allNodes={LORE_NODES}
@@ -735,10 +971,7 @@ export default function ExplorerClient() {
               spoilerShield={spoilerShield}
               onSelectNode={handleJumpToNode}
               onOpenGlossaryTerm={(termId) => openGlossaryDrawer(termId)}
-              onClose={() => {
-                setSelectedNodeId(null);
-                syncUrlParams({ node: null });
-              }}
+              onClose={closeInspector}
             />
           </div>
         </div>

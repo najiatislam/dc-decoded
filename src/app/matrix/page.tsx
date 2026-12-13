@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: 'Comic vs. Screen Comparison Matrix',
   description:
     'Compare original DC comic arcs side-by-side against their live-action and animated adaptations with fidelity scores and spoiler protection.',
+  alternates: { canonical: '/matrix' },
 };
 
 export default function MatrixPage() {

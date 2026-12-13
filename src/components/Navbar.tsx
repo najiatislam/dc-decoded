@@ -20,6 +20,8 @@ import {
   Unlock,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
+import SheetHandle from '@/components/SheetHandle';
+import useFocusTrap from '@/hooks/useFocusTrap';
 
 export type ThemeMode = 'system' | 'dark' | 'light';
 
@@ -79,6 +81,7 @@ export default function Navbar({
 }: NavbarProps) {
   const pathname = usePathname() ?? '/';
   const spoilerControlRef = useRef<HTMLDivElement | null>(null);
+  const spoilerIntroRef = useFocusTrap<HTMLDivElement>(showShieldIntro, false);
   const nextTheme =
     theme === 'system' ? 'dark' : theme === 'dark' ? 'light' : 'system';
   const ThemeIcon =
@@ -103,9 +106,11 @@ export default function Navbar({
 
     document.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('popstate', onDismissShieldIntro);
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('popstate', onDismissShieldIntro);
     };
   }, [showShieldIntro, onDismissShieldIntro]);
 
@@ -118,7 +123,10 @@ export default function Navbar({
         Skip to content
       </a>
 
-      <header className="world-header sticky top-0 z-50 h-[var(--header-height)] border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
+      <header
+        aria-label="Site header"
+        className="world-header sticky top-0 z-50 h-[var(--header-height)] border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md"
+      >
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-1 px-1 sm:gap-4 sm:px-6 max-[420px]:gap-0 max-[420px]:px-0.5">
           <Link
             href="/"
@@ -235,11 +243,16 @@ export default function Navbar({
 
               {showShieldIntro && (
                 <div
+                  ref={spoilerIntroRef}
                   id="spoiler-shield-intro"
                   role="dialog"
                   aria-label="Spoiler Shield introduction"
-                  className="absolute top-full right-0 z-20 mt-2 w-72 max-w-[calc(100vw-1rem)] rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--text-primary)] shadow-xl"
+                  className="spoiler-shield-popover absolute top-full right-0 z-20 mt-2 w-72 max-w-[calc(100vw-1rem)] rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--text-primary)] shadow-xl"
                 >
+                  <SheetHandle
+                    onDismiss={onDismissShieldIntro}
+                    label="Close Spoiler Shield sheet"
+                  />
                   <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                     Hides story endings until you click them.
                   </p>
@@ -275,7 +288,7 @@ export default function Navbar({
 
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--bg)]/95 px-1.5 py-1.5 backdrop-blur-md nav:hidden"
+        className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--bg)]/95 px-1.5 py-1.5 backdrop-blur-md nav:hidden"
       >
         <div className="grid grid-cols-5 gap-1">
           {NAV_ROUTES.map((route) => {

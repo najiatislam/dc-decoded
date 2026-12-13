@@ -92,6 +92,7 @@ export default function GlossaryClient() {
             <input
               type="text"
               value={query}
+              aria-label="Filter glossary terms"
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter glossary terms (e.g. Crisis, Speed Force, Soft Canon)..."
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] py-2.5 pr-9 pl-10 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent-blue)] focus:outline-none"

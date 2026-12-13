@@ -10,6 +10,8 @@ import {
   Tv,
   X,
 } from 'lucide-react';
+import SheetHandle from '@/components/SheetHandle';
+import useFocusTrap from '@/hooks/useFocusTrap';
 import { LORE_NODES } from '@/data/dcLoreGraph';
 import { GLOSSARY_TERMS } from '@/data/glossary';
 import { LEARNING_TRACKS } from '@/data/learningTracks';
@@ -96,6 +98,16 @@ export default function CommandSearch({
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const dialogContentRef = useFocusTrap<HTMLDivElement>(isOpen, false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen]);
 
   const allItems = useMemo<SearchItem[]>(() => {
     const nodeItems: SearchItem[] = LORE_NODES.map((node: LoreNode) => ({
@@ -192,7 +204,11 @@ export default function CommandSearch({
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('popstate', onClose);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('popstate', onClose);
+    };
   }, [isOpen, onClose, onSelectAction, results, safeActiveIndex]);
 
   if (!isOpen) return null;
@@ -211,13 +227,18 @@ export default function CommandSearch({
         className="absolute inset-0 cursor-default"
       />
 
-      <div className="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl">
+      <div
+        ref={dialogContentRef}
+        className="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
+      >
+        <SheetHandle onDismiss={onClose} label="Close search sheet" />
         {/* Search Input Header */}
         <div className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3.5">
           <Search className="h-4 w-4 shrink-0 text-[var(--accent-blue)]" />
           <input
             ref={inputRef}
             type="text"
+            aria-label="Search stories, glossary terms, and tracks"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -242,6 +263,7 @@ export default function CommandSearch({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close command search"
             className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
             ESC

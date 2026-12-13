@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { CONNECTION_EDGES, LORE_NODES } from '@/data/dcLoreGraph';
+import { getPoster } from '@/lib/posters';
 import NodeDetailClient from './NodeDetailClient';
 
 export function generateStaticParams() {
@@ -23,17 +24,40 @@ export async function generateMetadata({
     };
   }
 
+  const description = `Explore a spoiler-safe continuity guide to ${node.title} (${node.year}), with universe context and adaptation links.`;
+  const poster = getPoster(node.id);
+  const image = poster
+    ? {
+        url: poster.src(500),
+        width: 500,
+        height: 750,
+        alt: poster.alt,
+      }
+    : {
+        url: `/node/${node.id}/opengraph-image`,
+        width: 1200,
+        height: 630,
+        alt: `Original ${node.title} continuity artwork`,
+      };
+
   return {
     title: `${node.title} (${node.year}) — ${node.medium}`,
-    description: node.beginnerSummary,
+    description,
     alternates: {
       canonical: `/node/${node.id}`,
     },
     openGraph: {
       title: `${node.title} (${node.year}) | DC Decoded`,
-      description: node.beginnerSummary,
+      description,
       type: 'article',
       url: `https://dc-decoded.vercel.app/node/${node.id}`,
+      images: [image],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${node.title} (${node.year}) | DC Decoded`,
+      description,
+      images: [image.url],
     },
   };
 }
@@ -62,21 +86,24 @@ async function NodeDetailContent({
     notFound();
   }
 
+  const description = `A spoiler-safe continuity guide to ${node.title} (${node.year}) in ${node.universe}.`;
+  const schemaType =
+    node.medium === 'Comic Arc'
+      ? 'Book'
+      : node.medium.endsWith('Series')
+        ? 'TVSeries'
+        : 'Movie';
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'CreativeWork',
+    '@type': schemaType,
     name: node.title,
     datePublished: String(node.year),
-    description: node.beginnerSummary,
+    description,
     genre: node.medium,
     url: `https://dc-decoded.vercel.app/node/${node.id}`,
-    creator: node.creators.map((creator) => ({
+    author: node.creators.map((creator) => ({
       '@type': 'Person',
       name: creator,
-    })),
-    character: node.keyCharacters.map((character) => ({
-      '@type': 'Person',
-      name: character,
     })),
     isPartOf: {
       '@type': 'CreativeWorkSeries',
@@ -88,7 +115,9 @@ async function NodeDetailContent({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+        }}
       />
       <NodeDetailClient
         node={node}

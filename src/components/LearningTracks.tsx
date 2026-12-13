@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAppShell } from '@/components/AppShell';
+import useFocusTrap from '@/hooks/useFocusTrap';
 import PosterImage from '@/components/PosterImage';
 import {
   CANON_STATUS_STYLES,
@@ -148,6 +149,31 @@ export default function LearningTracks({
   const [confirmResetMode, setConfirmResetMode] = useState<
     null | 'track' | 'all'
   >(null);
+  const resetDialogRef = useFocusTrap<HTMLDivElement>(Boolean(confirmResetMode));
+
+  useEffect(() => {
+    if (!confirmResetMode) return;
+    const closeOnDismiss = (event: Event) => {
+      if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
+      event.preventDefault();
+      setConfirmResetMode(null);
+    };
+    window.addEventListener('keydown', closeOnDismiss);
+    window.addEventListener('popstate', closeOnDismiss);
+    return () => {
+      window.removeEventListener('keydown', closeOnDismiss);
+      window.removeEventListener('popstate', closeOnDismiss);
+    };
+  }, [confirmResetMode]);
+
+  useEffect(() => {
+    if (!confirmResetMode) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [confirmResetMode]);
 
   const progressStore = useSyncExternalStore(
     subscribeProgress,
@@ -496,7 +522,7 @@ export default function LearningTracks({
               const guidance = activeTrack.stepNotes[node.id];
 
               return (
-                <li key={node.id} className="relative flex gap-4">
+                <li key={node.id} className="learning-track-step relative flex gap-4">
                   <div className="flex flex-col items-center">
                     <div
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-bold transition-colors motion-reduce:transition-none ${
@@ -520,11 +546,12 @@ export default function LearningTracks({
                     }`}
                   >
                     <div className="mb-4 grid grid-cols-[96px_minmax(0,1fr)] gap-4 sm:grid-cols-[112px_minmax(0,1fr)]">
-                      <div className="aspect-[2/3] overflow-hidden rounded-xl border border-[var(--border)]">
+                      <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-[var(--border)]">
                         <PosterImage
                           node={node}
                           width={342}
                           sizes="112px"
+                          showSkeleton
                           className="h-full w-full object-cover"
                         />
                       </div>
@@ -635,7 +662,10 @@ export default function LearningTracks({
             aria-modal="true"
             aria-labelledby="reset-dialog-title"
           >
-            <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl">
+            <div
+              ref={resetDialogRef}
+              className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl"
+            >
               <div className="flex items-start justify-between gap-3">
                 <h3
                   id="reset-dialog-title"
@@ -674,10 +704,10 @@ export default function LearningTracks({
                   onClick={() => {
                     if (confirmResetMode === 'all') {
                       resetAllTrackProgress();
-                      showToast('All learning track progress reset.', 'info');
+                      showToast('Progress reset.', 'info');
                     } else {
                       resetSingleTrackProgress(activeTrack.id);
-                      showToast(`Reset progress for "${activeTrack.title}".`, 'info');
+                      showToast('Progress reset.', 'info');
                     }
                     setConfirmResetMode(null);
                   }}

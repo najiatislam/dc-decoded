@@ -16,7 +16,7 @@ export default function TmdbBackdrop({ nodeId }: { nodeId: string }) {
       fill
       priority={false}
       sizes="100vw"
-      loading="lazy"
+      loading="eager"
       onError={() => setFailed(true)}
       className="node-tmdb-backdrop object-cover"
     />

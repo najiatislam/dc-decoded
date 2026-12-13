@@ -14,7 +14,6 @@ import {
   ArrowUpRight,
   Bookmark,
   BookOpen,
-  Calendar,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -344,7 +343,7 @@ export default function NodeDetailClient({
     try {
       await navigator.clipboard.writeText(shareUrl);
       setShareFeedback('copied');
-      showToast('Story link copied to clipboard', 'success');
+      showToast('Link copied', 'success');
       window.setTimeout(() => setShareFeedback('idle'), 2200);
     } catch {
       // Ignore clipboard permission errors
@@ -362,35 +361,34 @@ export default function NodeDetailClient({
 
   return (
     <div className="space-y-8">
-      {/* Breadcrumbs */}
-      <nav
-        aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]"
-      >
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 transition-colors hover:bg-[var(--surface)] hover:text-[var(--accent-blue)]"
-        >
-          <Home className="h-3.5 w-3.5" />
-          <span>Home</span>
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5 opacity-60" />
-        <Link
-          href={`/explore?medium=${encodeURIComponent(node.medium)}`}
-          className="rounded-lg px-2 py-1 transition-colors hover:bg-[var(--surface)] hover:text-[var(--accent-blue)]"
-        >
-          {node.medium}
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5 opacity-60" />
-        <span className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-semibold text-[var(--text-primary)]">
-          {node.title}
-        </span>
-      </nav>
-
       {/* Hero Header */}
       <header
+        aria-label={`Story details for ${node.title}`}
         className={`node-world-hero node-world-hero--${world.id} relative overflow-hidden border-y border-[var(--border)] shadow-xl`}
       >
+        <nav
+          aria-label="Breadcrumb"
+          className="node-breadcrumb absolute top-4 left-1/2 z-20 flex w-[min(100%-2rem,80rem)] -translate-x-1/2 flex-wrap items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]"
+        >
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 transition-colors hover:bg-[var(--surface)] hover:text-[var(--accent-blue)]"
+          >
+            <Home className="h-3.5 w-3.5" />
+            <span>Home</span>
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+          <Link
+            href={`/explore?medium=${encodeURIComponent(node.medium)}`}
+            className="rounded-lg px-2 py-1 transition-colors hover:bg-[var(--surface)] hover:text-[var(--accent-blue)]"
+          >
+            {node.medium}
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+          <span className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-semibold text-[var(--text-primary)]">
+            {node.title}
+          </span>
+        </nav>
         <div className="node-world-hero__art" aria-hidden="true">
           <TmdbBackdrop nodeId={node.id} />
           <ViewTransition
@@ -402,25 +400,26 @@ export default function NodeDetailClient({
             <WorldMotif world={world} className="node-world-hero__artwork" />
           </ViewTransition>
         </div>
-        <div className="node-world-hero__content flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div className="order-first flex shrink-0 items-start lg:order-none">
-            <div className="relative h-auto w-28 overflow-hidden rounded-xl border border-[var(--border)] shadow-2xl sm:w-36 lg:w-44">
+        <div className="node-world-hero__content grid grid-cols-1 gap-5 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
+          <div className="order-first min-w-0 lg:order-none">
+            <div className="relative h-auto w-28 overflow-hidden rounded-xl border border-[var(--border)] shadow-2xl sm:w-36 lg:w-[220px]">
               <div className="aspect-[2/3]">
                 <PosterImage
                   node={node}
                   width={500}
+                  showSkeleton
                   sizes="(max-width: 640px) 112px, (max-width: 1024px) 144px, 176px"
                   priority
                   className="h-full w-full object-cover"
                 />
               </div>
             </div>
-            <p className="mt-2 flex max-w-44 flex-wrap items-center gap-1.5 text-[9px] leading-tight text-[var(--text-muted)]">
-              <TmdbMark className="h-3 w-12 shrink-0" />
+            <p className="mt-2 flex w-28 flex-wrap items-center gap-1.5 text-[12px] leading-snug text-[var(--text-primary)] sm:w-36 lg:w-[220px]">
+              <TmdbMark className="h-3.5 w-14 shrink-0" />
               <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
             </p>
             {node.medium === 'Comic Arc' && (
-              <p className="mt-2 max-w-44 text-[9px] leading-tight text-[var(--text-muted)]">
+              <p className="mt-2 w-28 text-[12px] leading-snug text-[var(--text-primary)] sm:w-36 lg:w-[220px]">
                 Comic covers via Open Library (openlibrary.org). Cover art belongs to its respective publishers.
               </p>
             )}
@@ -686,16 +685,6 @@ export default function NodeDetailClient({
             </h2>
 
             <dl className="mt-4 space-y-3 text-xs">
-              <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-2.5">
-                <dt className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-muted)]">
-                  <Calendar className="h-3.5 w-3.5" />
-                  Release Year
-                </dt>
-                <dd className="font-numeric font-bold text-[var(--text-primary)]">
-                  {node.year}
-                </dd>
-              </div>
-
               {showCanonStatus && (
                 <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-2.5">
                   <dt className="font-semibold text-[var(--text-muted)]">
