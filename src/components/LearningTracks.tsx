@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAppShell } from '@/components/AppShell';
+import PosterImage from '@/components/PosterImage';
 import {
   CANON_STATUS_STYLES,
   MEDIUM_BADGE_STYLES,
@@ -518,6 +519,16 @@ export default function LearningTracks({
                         : 'border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[var(--border-hover)]'
                     }`}
                   >
+                    <div className="mb-4 grid grid-cols-[96px_minmax(0,1fr)] gap-4 sm:grid-cols-[112px_minmax(0,1fr)]">
+                      <div className="aspect-[2/3] overflow-hidden rounded-xl border border-[var(--border)]">
+                        <PosterImage
+                          node={node}
+                          width={342}
+                          sizes="112px"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <div>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -572,6 +583,8 @@ export default function LearningTracks({
                         />
                         <span>{isCompleted ? 'Completed' : 'Mark complete'}</span>
                       </label>
+                    </div>
+                      </div>
                     </div>
 
                     <p className="mt-3 text-xs leading-relaxed text-slate-300 sm:text-sm">

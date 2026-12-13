@@ -260,6 +260,37 @@ body {
   transition: background-color 200ms ease, color 200ms ease;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+.surface-card {
+  background-color: color-mix(in srgb, var(--surface) 76%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+[data-theme="light"] .surface-card {
+  background-color: color-mix(in srgb, var(--surface) 84%, transparent);
+}
+
+.lore-poster-card {
+  gap: 0;
+  box-shadow: 0 10px 30px rgb(7 9 17 / 8%);
+}
+
+.lore-poster-card:hover {
+  border-color: color-mix(in srgb, var(--card-medium) 55%, var(--border-hover));
+  box-shadow:
+    0 14px 34px rgb(7 9 17 / 18%),
+    0 0 18px color-mix(in srgb, var(--card-medium) 16%, transparent);
+}
+
+.lore-poster-card:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 3px;
+}
+
 [data-theme-transition="true"] *,
 [data-theme-transition="true"] *::before,
 [data-theme-transition="true"] *::after {
@@ -398,6 +429,21 @@ a:not([class*="bg-"]) {
   z-index: 0;
   inset: 0;
   overflow: hidden;
+}
+
+.node-tmdb-backdrop {
+  position: absolute !important;
+  inset: 0;
+  filter: blur(3px);
+  opacity: 0.3;
+  mix-blend-mode: soft-light;
+  transform: scale(1.04);
+}
+
+[data-theme="light"] .node-tmdb-backdrop {
+  opacity: 0.18;
+  mix-blend-mode: multiply;
+  filter: blur(2px);
 }
 
 .node-world-hero__artwork {

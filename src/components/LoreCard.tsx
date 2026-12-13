@@ -1,19 +1,15 @@
 'use client';
+import type { CSSProperties } from 'react';
 
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   BookOpen,
   Film,
   Link2,
-  Sparkles,
-  Star,
   Tv,
 } from 'lucide-react';
+import PosterImage from '@/components/PosterImage';
 import {
-  CANON_STATUS_STYLES,
   MEDIUM_BADGE_STYLES,
-  RELATION_META,
 } from '@/components/NodeInspector';
 import type { ConnectionEdge, LoreNode, MediumType } from '@/types/lore';
 
@@ -79,54 +75,9 @@ interface LoreCardProps {
   connectedRelations?: LoreCardRelation[];
   stepTag?: string;
   highlightQuery?: string;
+  compact?: boolean;
   onSelect: (nodeId: string) => void;
 }
-
-const POSTER_BANNER_STYLES: Record<
-  MediumType,
-  {
-    gradient: string;
-    accentBar: string;
-    eyebrow: string;
-    eyebrowColor: string;
-  }
-> = {
-  'Comic Arc': {
-    gradient:
-      'from-[var(--poster-gradient-start)] via-[var(--surface)] to-[var(--poster-gradient-end)]',
-    accentBar: 'bg-[var(--medium-comic)]',
-    eyebrow: 'SOURCE ISSUE',
-    eyebrowColor: 'text-[var(--text-secondary)]',
-  },
-  'Live-Action Film': {
-    gradient:
-      'from-[var(--poster-gradient-start)] via-[var(--surface)] to-[var(--poster-gradient-end)]',
-    accentBar: 'bg-[var(--medium-film)]',
-    eyebrow: 'FEATURE FILM',
-    eyebrowColor: 'text-[var(--text-secondary)]',
-  },
-  'Animated Film': {
-    gradient:
-      'from-[var(--poster-gradient-start)] via-[var(--surface)] to-[var(--poster-gradient-end)]',
-    accentBar: 'bg-[var(--medium-animation)]',
-    eyebrow: 'ANIMATED FEATURE',
-    eyebrowColor: 'text-[var(--text-secondary)]',
-  },
-  'Live-Action Series': {
-    gradient:
-      'from-[var(--poster-gradient-start)] via-[var(--surface)] to-[var(--poster-gradient-end)]',
-    accentBar: 'bg-[var(--medium-tv)]',
-    eyebrow: 'LIVE-ACTION SERIES',
-    eyebrowColor: 'text-[var(--text-secondary)]',
-  },
-  'Animated Series': {
-    gradient:
-      'from-[var(--poster-gradient-start)] via-[var(--surface)] to-[var(--poster-gradient-end)]',
-    accentBar: 'bg-[var(--medium-animation)]',
-    eyebrow: 'ANIMATED SERIES',
-    eyebrowColor: 'text-[var(--text-secondary)]',
-  },
-};
 
 function MediumPosterIcon({
   medium,
@@ -193,19 +144,19 @@ export default function LoreCard({
   connectedRelations,
   stepTag,
   highlightQuery,
+  compact = false,
   onSelect,
 }: LoreCardProps) {
   const mediumStyle = MEDIUM_BADGE_STYLES[node.medium];
-  const canonStyle = CANON_STATUS_STYLES[node.canonStatus];
-  const posterStyle = POSTER_BANNER_STYLES[node.medium];
   const isConnected = Boolean(connectedRelations && connectedRelations.length > 0);
-
-  const fidelityPillStyle =
-    fidelityBadge && fidelityBadge.score >= 4
-      ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
-      : fidelityBadge && fidelityBadge.score >= 3
-        ? 'border-sky-500/35 bg-sky-500/15 text-sky-300'
-        : 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]';
+  const cardMediumColor =
+    node.medium === 'Comic Arc'
+      ? 'var(--medium-comic)'
+      : node.medium === 'Live-Action Film'
+        ? 'var(--medium-film)'
+        : node.medium === 'Live-Action Series'
+          ? 'var(--medium-tv)'
+          : 'var(--medium-animation)';
 
   const editorialBadge =
     node.essentialReadingOrderRank !== undefined
@@ -227,82 +178,29 @@ export default function LoreCard({
       type="button"
       onClick={() => onSelect(node.id)}
       aria-pressed={isSelected}
-      className={`surface-card group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl text-left transition-all motion-reduce:transition-none ${
+      style={{ '--card-medium': cardMediumColor } as CSSProperties}
+      className={`surface-card lore-poster-card group relative flex h-full ${compact ? 'max-h-72 flex-row' : 'flex-col'} justify-between overflow-hidden rounded-2xl text-left transition-all duration-300 motion-reduce:transition-none ${
         isSelected
           ? 'border-[var(--accent-gold)] bg-[var(--surface)] shadow-xl ring-2 ring-[var(--accent-gold)]/40'
           : isConnected
             ? 'border-cyan-400/65 bg-[var(--surface)] shadow-lg ring-1 ring-cyan-400/35 hover:border-cyan-300'
-            : `hover:-translate-y-0.5 hover:border-[var(--border-hover)] hover:shadow-xl motion-reduce:hover:translate-y-0 ${
+            : `hover:-translate-y-[3px] hover:border-[var(--border-hover)] hover:shadow-xl motion-reduce:hover:translate-y-0 ${
                 isDimmed ? 'opacity-55 hover:opacity-100' : ''
               }`
       }`}
     >
-      {/* Top Poster / Issue Cover Banner */}
-      <div className="w-full">
-        <div
-          className={`relative overflow-hidden border-b border-[var(--border)] bg-gradient-to-br ${posterStyle.gradient} px-4 pt-3.5 pb-4`}
-        >
-          <span
-            aria-hidden="true"
-            className={`absolute inset-y-0 left-0 w-1 ${posterStyle.accentBar}`}
+      <span
+        aria-hidden="true"
+        className={`absolute inset-y-0 left-0 z-20 w-1 ${mediumStyle.dot}`}
+      />
+      {/* Top Poster */}
+      <div className={compact ? 'grid w-full grid-cols-[96px_minmax(0,1fr)]' : 'w-full'}>
+        <div className={compact ? 'relative h-full overflow-hidden border-r border-[var(--border)] bg-[var(--surface-subtle)]' : 'relative aspect-[2/3] w-full overflow-hidden border-b border-[var(--border)] bg-[var(--surface-subtle)]'}>
+          <PosterImage
+            node={node}
+            width={342}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none"
           />
-
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-1 -bottom-3 font-numeric text-5xl font-black tracking-tighter text-white/[0.04] select-none"
-          >
-            {node.year}
-          </span>
-
-          {/* Top Metadata Strip */}
-          <div className="relative flex flex-wrap items-center justify-between gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold tracking-wide uppercase ${mediumStyle.badge}`}
-            >
-              <MediumPosterIcon
-                medium={node.medium}
-                className={`h-3 w-3 ${mediumStyle.icon}`}
-              />
-              <span>{node.medium}</span>
-            </span>
-
-            <div className="flex items-center gap-1.5">
-              {editorialBadge && (
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold uppercase ${editorialBadge.classes}`}
-                >
-                  <Star className="h-2.5 w-2.5 fill-current" />
-                  <span>{editorialBadge.label}</span>
-                </span>
-              )}
-              {stepTag && (
-                <span className="rounded-md border border-white/15 bg-black/40 px-2 py-0.5 font-numeric text-xs font-bold tracking-wide text-slate-200 uppercase">
-                  {stepTag}
-                </span>
-              )}
-              <span className="rounded-md border border-white/10 bg-[var(--surface-subtle)] px-2 py-0.5 font-numeric text-[11px] font-bold text-slate-200">
-                {node.year}
-              </span>
-            </div>
-          </div>
-
-          {/* Typographic Cover Title */}
-          <div className="relative mt-3.5">
-            <p
-              className={`text-[10px] font-extrabold tracking-[0.16em] uppercase ${posterStyle.eyebrowColor}`}
-            >
-              {posterStyle.eyebrow}
-            </p>
-            <h3 className="mt-1 text-base font-extrabold leading-snug tracking-tight text-slate-50 transition-colors group-hover:text-sky-300 sm:text-lg">
-              <HighlightedText text={node.title} query={highlightQuery} />
-            </h3>
-            <p className="mt-1 truncate text-[11px] font-medium text-slate-400">
-              <HighlightedText
-                text={node.creators.join(' • ')}
-                query={highlightQuery}
-              />
-            </p>
-          </div>
         </div>
 
         {/* Card Body */}
@@ -314,48 +212,48 @@ export default function LoreCard({
             </div>
           )}
 
-          {!isSelected && isConnected && connectedRelations && (
-            <div className="mb-3 flex flex-wrap items-center gap-1.5">
-              {connectedRelations.map(({ edge, direction }) => {
-                const rel = RELATION_META[edge.relationType];
-                return (
-                  <span
-                    key={edge.id}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${rel.badge}`}
-                  >
-                    {direction === 'incoming' ? (
-                      <ArrowDownLeft className="h-3 w-3" />
-                    ) : (
-                      <ArrowUpRight className="h-3 w-3" />
-                    )}
-                    <span>{rel.label}</span>
-                    <span className="opacity-75">({edge.fidelityScore}/5)</span>
-                  </span>
-                );
-              })}
-            </div>
-          )}
-
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-slate-300">
-              {node.universe}
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${mediumStyle.badge}`}>
+              <MediumPosterIcon medium={node.medium} className={`h-3 w-3 ${mediumStyle.icon}`} />
+              {node.medium}
             </span>
-            <span
-              className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${canonStyle}`}
-            >
-              {node.canonStatus}
-            </span>
+            {editorialBadge && (
+              <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${editorialBadge.classes}`}>
+                {editorialBadge.label}
+              </span>
+            )}
+            {!editorialBadge && stepTag && (
+              <span className="rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
+                {stepTag}
+              </span>
+            )}
             {fidelityBadge && (
               <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${fidelityPillStyle}`}
+                title={`Fidelity ${fidelityBadge.score}/5`}
+                className="group/fidelity inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]"
               >
-                <Sparkles className="h-2.5 w-2.5" />
-                <span>{fidelityBadge.label}</span>
+                <span className="sr-only">Fidelity {fidelityBadge.score}/5</span>
+                {([1, 2, 3, 4, 5] as const).map((dot) => (
+                  <span
+                    key={dot}
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${dot <= fidelityBadge.score ? 'bg-[var(--accent-gold)]' : 'bg-[var(--border-hover)]'}`}
+                  />
+                ))}
+                <span aria-hidden="true">Fidelity {fidelityBadge.score}/5</span>
               </span>
             )}
           </div>
 
-          <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-slate-400">
+          <h3 className="mt-3 text-base font-extrabold leading-snug text-[var(--text-primary)] sm:text-lg">
+            <HighlightedText text={node.title} query={highlightQuery} />
+          </h3>
+          <p className="mt-1 truncate text-[11px] font-medium text-[var(--text-muted)]">
+            <HighlightedText text={node.creators.join(' • ')} query={highlightQuery} />
+          </p>
+          <p className="mt-3 font-numeric text-xs text-[var(--text-muted)]">{node.year}</p>
+
+          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-muted)]">
             <HighlightedText
               text={node.beginnerSummary}
               query={highlightQuery}
@@ -371,7 +269,7 @@ export default function LoreCard({
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 font-medium text-slate-300">
           <Link2 className="h-3 w-3 text-sky-400" />
-          <span>{connectionCount} links</span>
+          <span>{connectionCount} {connectionCount === 1 ? 'link' : 'links'}</span>
         </span>
       </div>
     </button>

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { BookOpen, ExternalLink, Info } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
+import TmdbMark from '@/components/TmdbMark';
 
 interface FooterProps {
   onOpenGlossaryDrawer: () => void;
@@ -132,10 +133,17 @@ export default function Footer({ onOpenGlossaryDrawer }: FooterProps) {
 
         {/* Legal Disclaimer */}
         <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-[var(--border)] pt-5 text-[11px] text-[var(--text-muted)] sm:flex-row sm:items-center">
-          <p>
-            Unofficial fan project. DC and related characters are trademarks of
-            DC Comics / Warner Bros. Discovery.
-          </p>
+          <div className="space-y-1">
+            <p>
+              Unofficial fan project. DC and related characters are trademarks of
+              DC Comics / Warner Bros. Discovery.
+            </p>
+            <p className="flex items-center gap-2">
+              <TmdbMark className="h-3.5 w-14" />
+              <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+            </p>
+            <p>Comic covers via Open Library (openlibrary.org). Cover art belongs to its respective publishers.</p>
+          </div>
           <p className="font-mono">Spoiler-Safe Editorial Architecture</p>
         </div>
       </div>

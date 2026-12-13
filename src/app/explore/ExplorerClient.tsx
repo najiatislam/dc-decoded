@@ -136,6 +136,16 @@ export default function ExplorerClient() {
 
   const [explorerView, setExplorerView] =
     useState<ExplorerViewMode>(initialView);
+  const [density, setDensity] = useState<'posters' | 'compact'>(() => {
+    if (typeof window === 'undefined') return 'posters';
+    try {
+      return window.localStorage.getItem('dc-decoded-density-v1') === 'compact'
+        ? 'compact'
+        : 'posters';
+    } catch {
+      return 'posters';
+    }
+  });
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
   const [sortOption, setSortOption] = useState<SortOption>('year-desc');
   const [searchQuery, setSearchQuery] = useState(initialQuery);
@@ -148,6 +158,7 @@ export default function ExplorerClient() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(
     initialNodeId
   );
+
 
   const syncUrlParams = useCallback(
     (next: {
@@ -375,6 +386,36 @@ export default function ExplorerClient() {
 
           {/* 3-Way View Switcher + Universe + Sort + Clear All */}
           <div className="flex flex-wrap items-center gap-2.5">
+            {explorerView === 'grid' && (
+              <div
+                role="group"
+                aria-label="Explorer card density"
+                className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1"
+              >
+                {(['posters', 'compact'] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={density === option}
+                    onClick={() => {
+                      setDensity(option);
+                      try {
+                        window.localStorage.setItem('dc-decoded-density-v1', option);
+                      } catch {
+                        // Density preference may be unavailable in private storage.
+                      }
+                    }}
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                      density === option
+                        ? 'bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]'
+                        : 'text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {option === 'posters' ? 'Posters' : 'Compact'}
+                  </button>
+                ))}
+              </div>
+            )}
             {/* 3-way View Switcher */}
             <div
               role="group"
@@ -643,6 +684,7 @@ export default function ExplorerClient() {
                   <LoreCard
                     key={node.id}
                     node={node}
+                    compact={density === 'compact'}
                     isSelected={isSelected}
                     isDimmed={isDimmed}
                     connectionCount={connectionCountMap.get(node.id) ?? 0}

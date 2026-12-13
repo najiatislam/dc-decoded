@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   ArrowRight,
   BookOpen,
-  Calendar,
   Check,
   ChevronDown,
   ChevronUp,
@@ -20,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAppShell } from '@/components/AppShell';
+import PosterImage from '@/components/PosterImage';
 import {
   CANON_STATUS_STYLES,
   MEDIUM_BADGE_STYLES,
@@ -393,16 +393,16 @@ export default function ComparisonMatrix({
                         <BookOpen className="h-3 w-3" />
                         Source Comic
                       </span>
-                      <span className="font-numeric text-xs font-bold text-slate-300">
-                        {comic.year}
-                      </span>
                     </div>
-                    <h2 className="mt-2.5 text-lg font-extrabold text-slate-50">
-                      {comic.title}
-                    </h2>
-                    <p className="mt-1 text-[11px] font-normal text-slate-400">
-                      {comic.creators.join(', ')}
-                    </p>
+                    <Link href={`/node/${comic.id}`} className="mt-2.5 grid grid-cols-[64px_minmax(0,1fr)] gap-3">
+                      <span className="block aspect-[2/3] w-16 overflow-hidden rounded-lg border border-[var(--border)]">
+                        <PosterImage node={comic} width={342} sizes="64px" className="h-full w-full object-cover" />
+                      </span>
+                      <span>
+                        <h2 className="text-lg font-extrabold text-slate-50">{comic.title}</h2>
+                        <span className="mt-1 block text-[11px] font-normal text-slate-400">{comic.creators.join(', ')}</span>
+                      </span>
+                    </Link>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       <button
                         type="button"
@@ -442,14 +442,17 @@ export default function ComparisonMatrix({
                             />
                             <span>{screenNode.medium}</span>
                           </span>
-                          <span className="font-numeric text-xs font-bold text-slate-400">
-                            {screenNode.year}
-                          </span>
                         </div>
 
-                        <h2 className="mt-2.5 text-lg font-extrabold text-slate-50">
-                          {screenNode.title}
-                        </h2>
+                        <Link href={`/node/${screenNode.id}`} className="mt-2.5 grid grid-cols-[64px_minmax(0,1fr)] gap-3">
+                          <span className="block aspect-[2/3] w-16 overflow-hidden rounded-lg border border-[var(--border)]">
+                            <PosterImage node={screenNode} width={342} sizes="64px" className="h-full w-full object-cover" />
+                          </span>
+                          <span>
+                            <h2 className="text-lg font-extrabold text-slate-50">{screenNode.title}</h2>
+                            <span className="mt-1 block font-numeric text-xs text-slate-400">{screenNode.year}</span>
+                          </span>
+                        </Link>
 
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           <span className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[10px] font-medium text-slate-300">
@@ -758,15 +761,17 @@ export default function ComparisonMatrix({
                   <BookOpen className="h-3 w-3" />
                   Original Source Comic
                 </span>
-                <span className="inline-flex items-center gap-1 font-numeric text-xs font-bold text-slate-300">
-                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                  {comic.year}
-                </span>
               </div>
 
-              <h2 className="mt-2.5 text-lg font-bold text-slate-50">
-                {comic.title}
-              </h2>
+              <div className="mt-3 grid grid-cols-[88px_minmax(0,1fr)] gap-3">
+                <div className="aspect-[2/3] overflow-hidden rounded-xl border border-[var(--border)]">
+                  <PosterImage node={comic} width={342} sizes="88px" className="h-full w-full object-cover" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-slate-50">{comic.title}</h2>
+                  <p className="mt-1 font-numeric text-xs text-slate-400">{comic.year}</p>
+                </div>
+              </div>
               <p className="mt-1 text-xs text-slate-400">
                 Creators: {comic.creators.join(', ')}
               </p>
@@ -848,14 +853,16 @@ export default function ComparisonMatrix({
                       />
                       <span>{screenNode.medium}</span>
                     </span>
-                    <span className="font-numeric text-xs font-semibold text-slate-400">
-                      {screenNode.year}
-                    </span>
                   </div>
-
-                  <h3 className="mt-2.5 text-base font-bold text-slate-50">
-                    {screenNode.title}
-                  </h3>
+                  <div className="mt-3 grid grid-cols-[88px_minmax(0,1fr)] gap-3">
+                    <div className="aspect-[2/3] overflow-hidden rounded-xl border border-[var(--border)]">
+                      <PosterImage node={screenNode} width={342} sizes="88px" className="h-full w-full object-cover" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-slate-50">{screenNode.title}</h3>
+                      <p className="mt-1 font-numeric text-xs text-slate-400">{screenNode.year}</p>
+                    </div>
+                  </div>
 
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     <span className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[10px] text-slate-300">

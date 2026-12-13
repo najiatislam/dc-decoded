@@ -38,6 +38,9 @@ import {
 } from '@/components/NodeInspector';
 import { GLOSSARY_TERMS } from '@/data/glossary';
 import WorldMotif from '@/components/WorldMotif';
+import PosterImage from '@/components/PosterImage';
+import TmdbBackdrop from '@/components/TmdbBackdrop';
+import TmdbMark from '@/components/TmdbMark';
 import { resolveWorld } from '@/lib/worlds';
 import { recordLastVisitedNode } from '@/lib/progressStore';
 import type { ConnectionEdge, GlossaryTerm, LoreNode, MediumType } from '@/types/lore';
@@ -389,6 +392,7 @@ export default function NodeDetailClient({
         className={`node-world-hero node-world-hero--${world.id} relative overflow-hidden border-y border-[var(--border)] shadow-xl`}
       >
         <div className="node-world-hero__art" aria-hidden="true">
+          <TmdbBackdrop nodeId={node.id} />
           <ViewTransition
             name="world-backdrop"
             share="auto"
@@ -399,6 +403,28 @@ export default function NodeDetailClient({
           </ViewTransition>
         </div>
         <div className="node-world-hero__content flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+          <div className="order-first flex shrink-0 items-start lg:order-none">
+            <div className="relative h-auto w-28 overflow-hidden rounded-xl border border-[var(--border)] shadow-2xl sm:w-36 lg:w-44">
+              <div className="aspect-[2/3]">
+                <PosterImage
+                  node={node}
+                  width={500}
+                  sizes="(max-width: 640px) 112px, (max-width: 1024px) 144px, 176px"
+                  priority
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            </div>
+            <p className="mt-2 flex max-w-44 flex-wrap items-center gap-1.5 text-[9px] leading-tight text-[var(--text-muted)]">
+              <TmdbMark className="h-3 w-12 shrink-0" />
+              <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+            </p>
+            {node.medium === 'Comic Arc' && (
+              <p className="mt-2 max-w-44 text-[9px] leading-tight text-[var(--text-muted)]">
+                Comic covers via Open Library (openlibrary.org). Cover art belongs to its respective publishers.
+              </p>
+            )}
+          </div>
           <div className="max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
               <span

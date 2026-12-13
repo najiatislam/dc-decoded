@@ -1,0 +1,9 @@
+{
+  "flashpoint-comic": { "coverId": 8765388 },
+  "all-star-superman": { "coverId": 11956378 },
+  "long-halloween": { "coverId": 14681206 },
+  "kingdom-come": { "coverId": 8765730 },
+  "crisis-1985-comic": { "coverId": 749280 },
+  "watchmen-1986-comic": { "coverId": 7774899 },
+  "infinite-crisis-2005": { "skip": true }
+}

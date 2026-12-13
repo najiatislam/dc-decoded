@@ -1,0 +1,50 @@
+{
+  "dkr-comic": [
+    {
+      "coverId": 798170,
+      "title": "The Dark Knight returns",
+      "authors": [
+        "Frank Miller",
+        "David Mazzucchelli",
+        "Lynn Varley"
+      ],
+      "firstPublishYear": 1986,
+      "publisher": [
+        "Eaglemoss Collections",
+        "Turtleback",
+        "Titan"
+      ],
+      "score": 0.85,
+      "previewUrl": "https://covers.openlibrary.org/b/id/798170-M.jpg",
+      "dimensions": {
+        "width": 180,
+        "height": 274
+      }
+    }
+  ],
+  "supergirl-wot": [],
+  "batman-year-one": [],
+  "green-lantern-earth-one": [],
+  "wonder-woman-hiketeia-2002": [
+    {
+      "coverId": 12298422,
+      "title": "Wonder Woman - Hiketeia",
+      "authors": [
+        "Greg Rucka"
+      ],
+      "firstPublishYear": 2020,
+      "publisher": [
+        "Yapi Kredi Yayinlari"
+      ],
+      "score": 0.9,
+      "previewUrl": "https://covers.openlibrary.org/b/id/12298422-M.jpg",
+      "dimensions": {
+        "width": 180,
+        "height": 269
+      }
+    }
+  ],
+  "aquaman-throne-of-atlantis-2012": [],
+  "green-lantern-rebirth-2004": [],
+  "judas-contract-1984": []
+}

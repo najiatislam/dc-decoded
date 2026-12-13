@@ -28,6 +28,7 @@ import type {
   RelationType,
 } from '@/types/lore';
 import { getWorldStyle, resolveWorld } from '@/lib/worlds';
+import PosterImage from '@/components/PosterImage';
 
 export const MEDIUM_BADGE_STYLES: Record<
   MediumType,
@@ -214,6 +215,17 @@ export default function NodeInspector({
         className="node-inspector__header border-b border-[var(--border)] p-5"
         style={getWorldStyle(world)}
       >
+        <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-4">
+          <div className="relative h-36 w-24 overflow-hidden rounded-xl border border-[var(--border)]">
+            <PosterImage
+              node={node}
+              width={500}
+              sizes="96px"
+              priority={false}
+              className="h-full w-full object-cover"
+            />
+          </div>
+          <div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span
@@ -277,6 +289,8 @@ export default function NodeInspector({
             <span>Open Dedicated Lore Page</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </Link>
+        </div>
+          </div>
         </div>
       </div>
 

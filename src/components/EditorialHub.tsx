@@ -804,8 +804,9 @@ export default function EditorialHub({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4">
                 {shelf.nodes.map((node, index) => (
+                  <div key={node.id} className="w-[260px] shrink-0 snap-start sm:w-auto">
                   <LoreCard
                     key={node.id}
                     node={node}
@@ -819,6 +820,7 @@ export default function EditorialHub({
                     stepTag={`${shelf.stepPrefix} #${index + 1}`}
                     onSelect={onSelectNode}
                   />
+                  </div>
                 ))}
               </div>
             </section>
@@ -1125,8 +1127,9 @@ export default function EditorialHub({
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4">
             {activePersonaNodes.map((node) => (
+              <div key={node.id} className="w-[260px] shrink-0 snap-start sm:w-auto">
               <LoreCard
                 key={node.id}
                 node={node}
@@ -1139,6 +1142,7 @@ export default function EditorialHub({
                 )}
                 onSelect={onSelectNode}
               />
+              </div>
             ))}
           </div>
         </div>
@@ -1207,8 +1211,9 @@ export default function EditorialHub({
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4">
           {popularStartingNodes.map((node) => (
+            <div key={node.id} className="w-[260px] shrink-0 snap-start sm:w-auto">
             <LoreCard
               key={node.id}
               node={node}
@@ -1221,6 +1226,7 @@ export default function EditorialHub({
               )}
               onSelect={onSelectNode}
             />
+            </div>
           ))}
         </div>
       </section>

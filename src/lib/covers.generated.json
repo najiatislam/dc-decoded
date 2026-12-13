@@ -1,0 +1,44 @@
+{
+  "flashpoint-comic": {
+    "coverId": 8765388,
+    "title": "Flashpoint",
+    "author": "",
+    "confidence": 1,
+    "matchedBy": "approved override"
+  },
+  "all-star-superman": {
+    "coverId": 11956378,
+    "title": "All-Star Superman",
+    "author": "",
+    "confidence": 1,
+    "matchedBy": "approved override"
+  },
+  "long-halloween": {
+    "coverId": 14681206,
+    "title": "Batman: The Long Halloween",
+    "author": "",
+    "confidence": 1,
+    "matchedBy": "approved override"
+  },
+  "kingdom-come": {
+    "coverId": 8765730,
+    "title": "Kingdom Come",
+    "author": "",
+    "confidence": 1,
+    "matchedBy": "approved override"
+  },
+  "crisis-1985-comic": {
+    "coverId": 749280,
+    "title": "Crisis on Infinite Earths",
+    "author": "",
+    "confidence": 1,
+    "matchedBy": "approved override"
+  },
+  "watchmen-1986-comic": {
+    "coverId": 7774899,
+    "title": "Watchmen",
+    "author": "",
+    "confidence": 1,
+    "matchedBy": "approved override"
+  }
+}

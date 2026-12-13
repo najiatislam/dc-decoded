@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "posters": "node --env-file=.env.local scripts/fetch-posters.mjs",
+    "covers": "node scripts/fetch-covers.mjs",
+    "covers:apply": "node scripts/apply-covers.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.91.0",

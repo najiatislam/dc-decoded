@@ -1,0 +1,236 @@
+{
+  "superman-2025": {
+    "posterPath": "/ombsmhYUqR4qqOLOxAyr5V8hbyv.jpg",
+    "backdropPath": "/yRBc6WY3r1Fz5Cjd6DhSvzqunED.jpg",
+    "tmdbId": 1061474,
+    "type": "movie",
+    "title": "Superman",
+    "year": 2025,
+    "confidence": 1
+  },
+  "supergirl-2026": {
+    "posterPath": "/uhzRnTW4DM13UQBvZP3eVNzQTuz.jpg",
+    "backdropPath": "/54KIfdTEzOliHDKx0OkzYGqAICx.jpg",
+    "tmdbId": 1081003,
+    "type": "movie",
+    "title": "Supergirl",
+    "year": 2026,
+    "confidence": 1
+  },
+  "the-flash-2023": {
+    "posterPath": "/rktDFPbfHfUbArZ6OOOKsXcv0Bm.jpg",
+    "backdropPath": "/yF1eOkaYvwiORauRCPWznV9xVvi.jpg",
+    "tmdbId": 298618,
+    "type": "movie",
+    "title": "The Flash",
+    "year": 2023,
+    "confidence": 1
+  },
+  "bvs-2016": {
+    "posterPath": "/5UsK3grJvtQrtzEgqNlDljJW96w.jpg",
+    "backdropPath": "/5fX1oSGuYdKgwWmUTAN5MNSQGzr.jpg",
+    "tmdbId": 209112,
+    "type": "movie",
+    "title": "Batman v Superman: Dawn of Justice",
+    "year": 2016,
+    "confidence": 1
+  },
+  "the-batman-2022": {
+    "posterPath": "/74xTEgt7R36Fpooo50r9T25onhq.jpg",
+    "backdropPath": "/rvtdN5XkWAfGX6xDuPL6yYS2seK.jpg",
+    "tmdbId": 414906,
+    "type": "movie",
+    "title": "The Batman",
+    "year": 2022,
+    "confidence": 1
+  },
+  "flashpoint-paradox-2013": {
+    "posterPath": "/hg6RYpSb3vU4i3yQDtE1YhSZNh5.jpg",
+    "backdropPath": "/35RYg50KXsenD4TrpZzzBm2X4cK.jpg",
+    "tmdbId": 183011,
+    "type": "movie",
+    "title": "Justice League: The Flashpoint Paradox",
+    "year": 2013,
+    "confidence": 1
+  },
+  "creature-commandos-2024": {
+    "posterPath": "/bB3G6Ug1jfsOUptb0RJsqrgMVta.jpg",
+    "backdropPath": "/y8T8BhptuHFPR0hCGcUSMyUfUfm.jpg",
+    "tmdbId": 219543,
+    "type": "tv",
+    "title": "Creature Commandos",
+    "year": 2024,
+    "confidence": 1
+  },
+  "batman-tas-1992": {
+    "posterPath": "/lBomQFW1vlm1yUYMNSbFZ45R4Ox.jpg",
+    "backdropPath": "/4QnFxk03yAn7U2ZTL5oMCCqxlPc.jpg",
+    "tmdbId": 2098,
+    "type": "tv",
+    "title": "Batman: The Animated Series",
+    "year": 1992,
+    "confidence": 1
+  },
+  "jlu-2004": {
+    "posterPath": "/vRRvCUREeqqnp3hHdqep83eQjdP.jpg",
+    "backdropPath": "/ySxWguK7c9iB8VLoARu94n4yZn3.jpg",
+    "tmdbId": 84200,
+    "type": "tv",
+    "title": "Justice League Unlimited",
+    "year": 2004,
+    "confidence": 1
+  },
+  "batman-begins-2005": {
+    "posterPath": "/sPX89Td70IDDjVr85jdSBb4rWGr.jpg",
+    "backdropPath": "/9IIBboV7MCT0bTxzXHmWK1Hq558.jpg",
+    "tmdbId": 272,
+    "type": "movie",
+    "title": "Batman Begins",
+    "year": 2005,
+    "confidence": 1
+  },
+  "lanterns-2026": {
+    "posterPath": "/23JHczmoLS41U760uaBNKZ3mLst.jpg",
+    "backdropPath": "/wJjnJbVUwPz0GADAgpFt9nWtzUu.jpg",
+    "tmdbId": 95350,
+    "type": "tv",
+    "title": "Lanterns",
+    "year": 2026,
+    "confidence": 1
+  },
+  "arrow-2012-series": {
+    "posterPath": "/u8ZHFj1jC384JEkTt3vNg1DfWEb.jpg",
+    "backdropPath": "/wAFuDJfZJrnh6a1wf1Vt7PqYBvR.jpg",
+    "tmdbId": 1412,
+    "type": "tv",
+    "title": "Arrow",
+    "year": 2012,
+    "confidence": 1
+  },
+  "the-flash-2014-series": {
+    "posterPath": "/yZevl2vHQgmosfwUdVNzviIfaWS.jpg",
+    "backdropPath": "/gFkHcIh7iE5G0oVOgpmY8ONQjhl.jpg",
+    "tmdbId": 60735,
+    "type": "tv",
+    "title": "The Flash",
+    "year": 2014,
+    "confidence": 1
+  },
+  "crisis-on-infinite-earths-2019": {
+    "posterPath": "/kaCjmS5tyAcfCrcdKuqxQ1CwvZ9.jpg",
+    "backdropPath": "/eFQHW9fJL1NsK6aMVTVKQMnZ0nZ.jpg",
+    "tmdbId": 98069,
+    "type": "tv",
+    "title": "Crisis Aftermath",
+    "year": 2019,
+    "confidence": 0.6
+  },
+  "crisis-tomorrow-2024": {
+    "posterPath": "/zR6C66EDklgTPLHRSmmMt5878MR.jpg",
+    "backdropPath": "/rVJfabCz1ViynQCEz54MRqdZig1.jpg",
+    "tmdbId": 1155089,
+    "type": "movie",
+    "title": "Justice League: Crisis on Infinite Earths Part One",
+    "year": 2024,
+    "confidence": 0.6
+  },
+  "wonder-woman-2017": {
+    "posterPath": "/lTAmu88GzRysbbA85ib2KB1jLGg.jpg",
+    "backdropPath": "/AaABt75ZzfMGrscUR2seabz4PEX.jpg",
+    "tmdbId": 297762,
+    "type": "movie",
+    "title": "Wonder Woman",
+    "year": 2017,
+    "confidence": 1
+  },
+  "aquaman-2018": {
+    "posterPath": "/ufl63EFcc5XpByEV2Ecdw6WJZAI.jpg",
+    "backdropPath": "/9QusGjxcYvfPD1THg6oW3RLeNn7.jpg",
+    "tmdbId": 297802,
+    "type": "movie",
+    "title": "Aquaman",
+    "year": 2018,
+    "confidence": 1
+  },
+  "green-lantern-animated-2011": {
+    "posterPath": "/xNrJgBSjVLFaQcxkFbkWtjIuq01.jpg",
+    "backdropPath": "/wajrzbvqaKbAnK4MXbPh3FsrbY5.jpg",
+    "tmdbId": 40351,
+    "type": "tv",
+    "title": "Green Lantern: The Animated Series",
+    "year": 2011,
+    "confidence": 1
+  },
+  "teen-titans-2003": {
+    "posterPath": "/txuXDV4tb4xEkE4C6xeYMU4McT.jpg",
+    "backdropPath": "/ilKbbbCYjerHXQr6NRuKPu9DBsJ.jpg",
+    "tmdbId": 604,
+    "type": "tv",
+    "title": "Teen Titans",
+    "year": 2003,
+    "confidence": 1
+  },
+  "young-justice-2010": {
+    "posterPath": "/fn2wMnrPWIjDMnxIf0H89ZtDehK.jpg",
+    "backdropPath": "/pOKcw45cAMPu8DN7E3bN5FEvxM3.jpg",
+    "tmdbId": 33217,
+    "type": "tv",
+    "title": "Young Justice",
+    "year": 2010,
+    "confidence": 1
+  },
+  "the-dark-knight-2008": {
+    "posterPath": "/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+    "backdropPath": "/cfT29Im5VDvjE0RpyKOSdCKZal7.jpg",
+    "tmdbId": 155,
+    "type": "movie",
+    "title": "The Dark Knight",
+    "year": 2008,
+    "confidence": 1
+  },
+  "the-dark-knight-rises-2012": {
+    "posterPath": "/hr0L2aueqlP2BYUblTTjmtn0hw4.jpg",
+    "backdropPath": "/c3OHQncTAnKFhdOTX7D3LTW6son.jpg",
+    "tmdbId": 49026,
+    "type": "movie",
+    "title": "The Dark Knight Rises",
+    "year": 2012,
+    "confidence": 1
+  },
+  "the-penguin-2024": {
+    "posterPath": "/vOWcqC4oDQws1doDWLO7d3dh5qc.jpg",
+    "backdropPath": "/4TdmuuwiIiKw3JOjIuhdgYxRXnN.jpg",
+    "tmdbId": 194764,
+    "type": "tv",
+    "title": "The Penguin",
+    "year": 2024,
+    "confidence": 1
+  },
+  "supergirl-2015-series": {
+    "posterPath": "/90mSQajf4STPROA6H7Hh8OvyWdK.jpg",
+    "backdropPath": "/mmprryb2r0X8u9JkZCnaJIzyYX4.jpg",
+    "tmdbId": 62688,
+    "type": "tv",
+    "title": "Supergirl",
+    "year": 2015,
+    "confidence": 1
+  },
+  "legends-of-tomorrow-2016": {
+    "posterPath": "/qNgAcg4gNYbZ9mySLB9ZX4ehZb6.jpg",
+    "backdropPath": "/be8fOACxsVyaX6lZLlQOWNqF0g2.jpg",
+    "tmdbId": 62643,
+    "type": "tv",
+    "title": "DC's Legends of Tomorrow",
+    "year": 2016,
+    "confidence": 1
+  },
+  "watchmen-2019-series": {
+    "posterPath": "/m8rWq3j73ZGhDuSCZWMMoE9ePH1.jpg",
+    "backdropPath": "/fh2CStc3fKFYhkKOFyUHBGksRWj.jpg",
+    "tmdbId": 79788,
+    "type": "tv",
+    "title": "Watchmen",
+    "year": 2019,
+    "confidence": 1
+  }
+}

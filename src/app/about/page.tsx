@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
+import TmdbMark from '@/components/TmdbMark';
 import { CONNECTION_EDGES, LORE_NODES } from '@/data/dcLoreGraph';
 import { GLOSSARY_TERMS } from '@/data/glossary';
 import { LEARNING_TRACKS } from '@/data/learningTracks';
@@ -145,6 +146,23 @@ export default function AboutPage() {
               </strong>{' '}
               for comic series and issue bibliographic metadata. This product is
               not endorsed or certified by TMDB or Metron.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
+            <h3 className="inline-flex items-center gap-2 font-bold text-[var(--text-primary)]">
+              <TmdbMark className="h-4 w-16" />
+              <span>Image credits</span>
+            </h3>
+            <p className="mt-1.5">
+              This product uses the TMDB API but is not endorsed or certified by TMDB.
+              Poster and backdrop paths are fetched offline and served directly from
+              TMDB image URLs. Comics and unmatched entries use original generated covers.
+            </p>
+            <p className="mt-2">
+              Comic covers via Open Library (openlibrary.org). Cover art belongs to its respective publishers.
+              Rights holders can request removal via the GitHub repository issues:
+              https://github.com/najiatislam/dc-decoded/issues
             </p>
           </div>
 
